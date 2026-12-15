@@ -25,6 +25,8 @@ param(
     [switch]$SkipBepInEx,
     [switch]$NoClaude,
     [switch]$NoDsh,
+    [switch]$NoCodex,
+    [switch]$NoAntigravity,
     [switch]$Uninstall,
     [switch]$RemoveBepInEx,
     [switch]$RemoveData,
@@ -243,6 +245,20 @@ function Register-Dsh($python, $server, [switch]$Remove) {
     elseif ($rc -ne 0) { Warn "échec de la déclaration dans DeepSeek Harness." }
 }
 
+# ---------- Codex / Antigravity ----------
+function Register-LocalClients($python, $server, [switch]$Remove) {
+    $reg = Join-Path $Here "register_clients.py"
+    if (-not (Test-Path -LiteralPath $reg)) { Warn "register_clients.py absent du paquet."; return }
+    $clients = @()
+    if (-not $NoCodex) { $clients += "codex" }
+    if (-not $NoAntigravity) { $clients += "antigravity" }
+    foreach ($client in $clients) {
+        if ($Remove) { $rc = Invoke-Py $reg $client $python $server --remove }
+        else { $rc = Invoke-Py $reg $client $python $server }
+        if ($rc -ne 0) { Warn "Impossible de mettre a jour la configuration $client." }
+    }
+}
+
 # ---------- Skill vroid-studio (contexte de travail pour Claude Code et DeepSeek Harness) ----------
 # Un skill est chargé par l'assistant seulement quand la conversation parle de VRoid.
 # Claude Code : ~/.claude/skills ; DeepSeek Harness : ~/.dsh/skills (tous les profils).
@@ -291,6 +307,10 @@ if (Get-Process -Name "VRoidStudio" -ErrorAction SilentlyContinue) {
 $pluginDir = Join-Path $GameDir "BepInEx\plugins\VRoidMcpBridge"
 $script:bundledPython = $false
 $script:python = Find-BundledPython
+if ($Uninstall) {
+    $installedPython = Join-Path $McpDir "python\python.exe"
+    if (Test-Path -LiteralPath $installedPython -PathType Leaf) { $script:python = $installedPython }
+}
 if ($script:python) {
     $script:bundledPython = $true
 } else {
@@ -321,6 +341,7 @@ if ($Uninstall) {
     }
     if ($python -and -not $NoClaude) { Register-Claude $python "" -Remove }
     if ($python -and -not $NoDsh) { Register-Dsh $python "" -Remove }
+    if ($python) { Register-LocalClients $python (Join-Path $McpDir "mcp_server\vroid_mcp.py") -Remove }
     foreach ($r in (Get-SkillRoots -Claude:(-not $NoClaude) -Dsh:(-not $NoDsh))) { Install-Skill $r -Remove }
     if (-not $python) { Warn "Python absent : les entrées Claude/DeepSeek Harness n'ont pas pu être retirées." }
 
@@ -490,6 +511,7 @@ if (-not $python) {
     else { Register-Claude $python $server }
     if ($NoDsh) { Info "Déclaration dans DeepSeek Harness ignorée (-NoDsh)." }
     else { Register-Dsh $python $server }
+    Register-LocalClients $python $server
 }
 Step "Skill pour les assistants"
 $skillRoots = Get-SkillRoots -Claude:(-not $NoClaude) -Dsh:(-not $NoDsh)

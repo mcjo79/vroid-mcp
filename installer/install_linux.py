@@ -513,6 +513,21 @@ def register_claude(python: str, server: Path, env_args: List[str], remove: bool
         info("Claude Code / Desktop : redémarrez l'application pour charger les outils vroid_*.")
 
 
+def register_local_clients(python: str, server: Path, env_args: List[str],
+                           args: argparse.Namespace, remove: bool) -> None:
+    reg = _find_register("register_clients.py")
+    for client, skip in (("codex", args.no_codex), ("antigravity", args.no_antigravity)):
+        if skip:
+            continue
+        cmd = [python, "-X", "utf8", str(reg), client, python, str(server), *env_args]
+        if remove:
+            cmd.append("--remove")
+        try:
+            subprocess.run(cmd, check=True)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            warn(f"{client}: {exc}")
+
+
 def register_dsh(python: str, server: Path, env_args: List[str], remove: bool) -> None:
     reg = _find_register("register_dsh.py")
     cmd = [python, "-X", "utf8", str(reg), str(python), str(server)]
@@ -809,6 +824,7 @@ def install(args: argparse.Namespace) -> int:
         "bepInExOwned": bool(installed),
         "bepInExBackup": str(backup) if backup else None,
         "python": python,
+        "localClientEnvArgs": _env_args(prefix, mcp_dir),
         "installedAt": _dt.datetime.now().isoformat(timespec="seconds"),
     }
     try:
@@ -828,6 +844,7 @@ def install(args: argparse.Namespace) -> int:
         info("DeepSeek Harness ignoré (--no-dsh).")
     else:
         register_dsh(python, server, env_args, remove=False)
+    register_local_clients(python, server, env_args, args, remove=False)
     if args.no_skill:
         info("Skill vroid-studio ignoré (--no-skill).")
     else:
@@ -889,6 +906,11 @@ def uninstall(args: argparse.Namespace) -> int:
         register_dsh(python, mcp_dir / "mcp_server" / "vroid_mcp.py", [], remove=True)
     except InstallError as exc:
         warn(str(exc))
+    try:
+        register_local_clients(python, mcp_dir / "mcp_server" / "vroid_mcp.py",
+                               state.get("localClientEnvArgs", []), args, remove=True)
+    except InstallError as exc:
+        warn(str(exc))
     install_skills(remove=True, claude=not args.no_claude, dsh=not args.no_dsh)
 
     remove_bepinex = args.remove_bepinex or args.full_cleanup
@@ -937,6 +959,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     ap.add_argument("--no-venv", action="store_true", help="ne pas créer de venv pour numpy/Pillow")
     ap.add_argument("--no-claude", action="store_true")
     ap.add_argument("--no-dsh", action="store_true")
+    ap.add_argument("--no-codex", action="store_true")
+    ap.add_argument("--no-antigravity", action="store_true")
     ap.add_argument("--no-skill", action="store_true")
     ap.add_argument("--set-launch-options", action="store_true",
                     help="écrire WINEDLLOVERRIDES dans localconfig.vdf (Steam fermé)")

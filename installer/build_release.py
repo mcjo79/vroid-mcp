@@ -170,7 +170,7 @@ def main(version, dll):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     base = f"VRoidMcp-v{version}"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for f in ("install.ps1", "register_mcp.py", "register_dsh.py", "merge_cache.py"):
+        for f in ("install.ps1", "register_mcp.py", "register_dsh.py", "register_clients.py", "merge_cache.py"):
             z.write(os.path.join(ROOT, "installer", f), f"{base}/{f}")
         z.write(dll, f"{base}/plugin/VRoidMcpBridge.dll")
         for d in ("mcp_server", "tools", "docs", "config", "agent"):
@@ -243,7 +243,8 @@ def build_linux(version, dll):
         for name, arc in (("install-linux.sh", "install-linux.sh"),
                           ("install_linux.py", "install_linux.py"),
                           ("register_mcp.py", "register_mcp.py"),
-                          ("register_dsh.py", "register_dsh.py")):
+                          ("register_dsh.py", "register_dsh.py"),
+                          ("register_clients.py", "register_clients.py")):
             src = os.path.join(ROOT, "installer", name) if name in (
                 "install-linux.sh", "install_linux.py") else os.path.join(ROOT, "installer", name)
             tf.add(src, arcname=os.path.join(base, arc))
