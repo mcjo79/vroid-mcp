@@ -38,6 +38,12 @@ VRoidMcp-Setup-v<version>.exe /S /GAMEDIR="<VRoid Studio 文件夹>" /NOCLAUDE /
 Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 ```
 
+## 0.18 新功能
+
+- **Codex 与 Google Antigravity**：Windows 和 Linux 安装程序现在会把同一个本地 stdio 服务器（`vroid-mcjo79`）注册到检测到的 Codex（`$CODEX_HOME/config.toml`，默认 `~/.codex/config.toml`）和 Antigravity（`~/.gemini/config/mcp_config.json`）。向导和命令行提供单独的退出选项；现有条目会被保留，卸载只移除安装程序写入的内容。
+- **测试状态**：配置编辑和 stdio 握手已有单元测试，并在 CI 中有专门的 `windows-registration` 任务。**尚未进行完整的 Windows 向导安装/卸载以及真实 Codex/Antigravity 客户端界面的冒烟测试。**
+- **63 个工具**。
+
 ## 0.17 新功能
 
 - **文件访问受限**：所有读写文件的命令（open、另存为、VRM 导出、图层 PNG、自定义物品）只接受允许文件夹内的路径。默认是 `~/Documents/VRoidMcp`、`out/`、`work/`。可在 `config/allowed_roots.json` 或环境变量 `VROID_ALLOWED_ROOTS`（用系统路径分隔符隔开，`*` 解除限制）中修改。相对路径、网络路径、设备路径和含控制字符的路径会被拒绝（灵感来自 vroidstudio-mcp，MIT）。

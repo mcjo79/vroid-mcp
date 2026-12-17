@@ -95,7 +95,7 @@ class VersionTests(unittest.TestCase):
     def test_readmes_advertise_the_current_tool_count(self):
         for rel in ("README.md", "README-fr.md", "README-ja.md", "README-zh.md"):
             text = read(rel)
-            self.assertIn("0.17", text, rel)
+            self.assertIn("0.18", text, rel)
             self.assertIn("63", text, rel)
 
 

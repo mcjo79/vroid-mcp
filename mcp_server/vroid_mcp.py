@@ -2112,7 +2112,7 @@ def handle(msg):
         return {
             "protocolVersion": params.get("protocolVersion", PROTOCOL_VERSION),
             "capabilities": {"tools": {}, "prompts": {}, "resources": {}},
-            "serverInfo": {"name": "vroid-studio", "version": "0.17.0"},
+            "serverInfo": {"name": "vroid-studio", "version": "0.18.0"},
             "instructions": help_i18n.INITIALIZE_INSTRUCTIONS,
         }
     if method == "ping":

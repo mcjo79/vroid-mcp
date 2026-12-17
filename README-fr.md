@@ -8,6 +8,20 @@ Permet à une IA (Claude Code, Claude Desktop…) de lire et modifier le modèle
 IA ──MCP (stdio)──> mcp_server/vroid_mcp.py ──HTTP 127.0.0.1:7811──> plugin BepInEx (dans VRoid) ──> VRoidCore.Editing.Context
 ```
 
+## Nouveautés de la 0.18
+
+- **Codex et Google Antigravity** : les installateurs Windows et Linux enregistrent maintenant le
+  même serveur stdio local (`vroid-mcjo79`) dans les installations Codex détectées
+  (`$CODEX_HOME/config.toml`, par défaut `~/.codex/config.toml`) et Antigravity
+  (`~/.gemini/config/mcp_config.json`). Refus séparés dans l'assistant et en ligne de commande ;
+  les entrées existantes sont préservées et la désinstallation ne retire que ce que l'installateur
+  a écrit. Voir « Codex et Google Antigravity » ci-dessous.
+- **État des tests** : l'édition des configs et le handshake stdio sont couverts par les tests
+  unitaires, avec un job CI dédié `windows-registration`. Un **smoke test complet de l'assistant
+  Windows (installation/désinstallation) et de l'interface réelle des clients Codex/Antigravity
+  n'a pas été fait** — voir la note dans la section ci-dessous.
+- **63 outils**.
+
 ## Nouveautés de la 0.17
 
 - **Accès fichier confiné** : toute commande qui lit ou écrit un fichier (open, save-as, export VRM,
@@ -138,6 +152,36 @@ après BepInEx peut prendre plusieurs minutes (interop).
 Détails, dépannage et limites : [`docs/PROTON.md`](docs/PROTON.md). Depuis le
 dépôt, utilisez `python3 installer/install_linux.py --build-plugin` (ou
 `--plugin` avec une DLL de release).
+
+## Codex et Google Antigravity
+
+L'installateur enregistre le même serveur **stdio** local sous le nom `vroid-mcjo79` dans les
+clients détectés. Les entrées MCP existantes (y compris d'autres intégrations VRoid) restent en
+place. Utilisez la session locale de bureau/CLI sur l'ordinateur qui exécute le pont ; ceci
+n'enregistre pas de connecteur cloud ChatGPT.
+
+| Client | Configuration | Vérification (lecture seule) |
+|---|---|---|
+| Codex CLI et la partie Codex du bureau ChatGPT | `$CODEX_HOME/config.toml` (par défaut `~/.codex/config.toml`) | `codex mcp get vroid-mcjo79` ; lancer `vroid_status` dans une session locale |
+| Antigravity CLI, application et IDE | `~/.gemini/config/mcp_config.json` ; les anciens fichiers sont aussi pris en charge | Rafraîchir Installed MCP Servers, puis lancer `vroid_status` dans une session locale |
+
+Fermez les clients avant l'installation pour qu'ils n'écrasent pas les modifications en quittant.
+Lancez ensuite VRoid Studio et ouvrez une nouvelle session du client. Pour refuser, utilisez
+`-NoCodex` / `-NoAntigravity` sous PowerShell Windows, ou `--no-codex` / `--no-antigravity` sous
+Linux. L'assistant Windows a deux cases séparées ; utilisez `/NOCODEX` ou `/NOANTIGRAVITY` en
+installation silencieuse. Pour un chemin non standard :
+`register_clients.py <codex|antigravity> <python> <vroid_mcp.py> --config <chemin>`.
+La désinstallation laisse en place les entrées préexistantes ou modifiées. Antigravity utilise un
+petit reçu de propriété à côté de la configuration.
+
+### État des tests
+
+L'édition des configs est couverte par les tests unitaires (dont le job CI
+`windows-registration`) ; le serveur stdio a été vérifié à la main : `initialize`,
+`tools/list`, `ping`. Un **smoke test complet de l'assistant NSIS Windows
+(installation/désinstallation) et de l'interface des clients Codex/Antigravity n'a pas été
+fait**. Sur une machine de test : lancer l'installateur, vérifier que la config du client
+contient `vroid-mcjo79`, ouvrir une nouvelle session du client puis appeler `vroid_status`.
 
 ## Utiliser avec votre assistant
 

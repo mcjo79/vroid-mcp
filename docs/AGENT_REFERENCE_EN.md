@@ -1,6 +1,6 @@
 # VRoid MCP Bridge — Agent Reference (English)
 
-Version 0.17.0 · generated from the live MCP tool registry and a model-open N00 session.
+Version 0.18.0 · generated from the live MCP tool registry and a model-open N00 session.
 
 Audience: an AI agent using the **`vroid`** MCP server through DeepSeek Harness (or any MCP client). It assumes no access to the VRoid Studio or VRoid MCP source code. The server, plugin, Python runtime and client integration are already installed.
 
@@ -1484,4 +1484,4 @@ vroid_face_preview(name='', weight=0)      # reset
 python tools/gen_agent_reference_en.py
 ```
 
-_Generated 2026-12-16 from VRoid MCP Bridge 0.17.0._
+_Generated 2026-12-17 from VRoid MCP Bridge 0.18.0._

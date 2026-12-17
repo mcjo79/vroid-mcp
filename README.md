@@ -8,6 +8,19 @@ Lets an AI (Claude Code, Claude Desktop…) read and edit the model open in VRoi
 AI ──MCP (stdio)──> mcp_server/vroid_mcp.py ──HTTP 127.0.0.1:7811──> BepInEx plugin (inside VRoid) ──> VRoidCore.Editing.Context
 ```
 
+## What's new in 0.18
+
+- **Codex and Google Antigravity**: the Windows and Linux installers now register the same local
+  stdio server (`vroid-mcjo79`) in detected Codex (`$CODEX_HOME/config.toml`, default
+  `~/.codex/config.toml`) and Antigravity (`~/.gemini/config/mcp_config.json`) installs.
+  Separate opt-outs exist in the wizard and on the command line; existing entries are preserved
+  and uninstall removes only what the installer wrote. See
+  [Codex and Google Antigravity](#codex-and-google-antigravity).
+- **Test status**: config editing and the stdio handshake are covered by unit tests, with a
+  dedicated `windows-registration` job in CI. A full Windows wizard install/uninstall and a real
+  Codex/Antigravity client UI smoke test have **not** been run — see the note in the section below.
+- **63 tools**.
+
 ## What's new in 0.17
 
 - **File access is confined**: every command that reads or writes a file (open, save-as, VRM export,
@@ -162,6 +175,14 @@ firewall rule, or account is needed.
 
 See the official [Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 and [Antigravity MCP guide](https://antigravity.google/docs/mcp/).
+
+### Test status
+
+Config editing is covered by the unit tests (and the `windows-registration` CI job); the stdio
+server was checked by hand: `initialize`, `tools/list`, `ping`. A full Windows NSIS wizard
+install/uninstall and a Codex/Antigravity desktop or CLI client UI smoke test have **not** been
+run. On a test machine, run the installer, check that the client config contains `vroid-mcjo79`,
+open a fresh client session and call `vroid_status`.
 
 ## Using it with your assistant
 

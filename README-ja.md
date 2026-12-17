@@ -38,6 +38,12 @@ VRoidMcp-Setup-v<version>.exe /S /GAMEDIR="<VRoid Studio フォルダー>" /NOCL
 Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 ```
 
+## 0.18 の新機能
+
+- **Codex と Google Antigravity**：Windows / Linux のインストーラーが、検出された Codex（`$CODEX_HOME/config.toml`、既定 `~/.codex/config.toml`）と Antigravity（`~/.gemini/config/mcp_config.json`）に、同じローカル stdio サーバー（`vroid-mcjo79`）を登録するようになりました。ウィザードとコマンドラインに個別のオプトアウトがあり、既存の設定は保持され、アンインストールはインストーラーが書き込んだものだけを削除します。
+- **テスト状況**：設定の編集と stdio ハンドシェイクは単体テストと CI の専用 `windows-registration` ジョブでカバーされています。**Windows ウィザードの完全なインストール／アンインストールと、Codex/Antigravity クライアント UI の実際のスモークテストは行っていません。**
+- **63 ツール**。
+
 ## 0.17 の新機能
 
 - **ファイルアクセスの制限**：ファイルを読み書きするすべてのコマンド（open、save-as、VRM 書き出し、レイヤー PNG、カスタムアイテム）は、許可フォルダー内のパスのみ受け付けます。既定は `~/Documents/VRoidMcp`、`out/`、`work/`。`config/allowed_roots.json` または環境変数 `VROID_ALLOWED_ROOTS`（OS のパス区切りで列挙、`*` で解除）で変更できます。相対パス・ネットワーク・デバイス・制御文字を含むパスは拒否されます（vroidstudio-mcp、MIT に着想）。
