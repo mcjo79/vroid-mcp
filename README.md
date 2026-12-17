@@ -135,6 +135,34 @@ Details, troubleshooting and limitations: [`docs/PROTON.md`](docs/PROTON.md).
 From the repository, use `python3 installer/install_linux.py --build-plugin` (or
 `--plugin` with a release DLL).
 
+## Codex and Google Antigravity
+
+The installer registers the same local **stdio** server as `vroid-mcjo79` in detected
+clients. Existing MCP entries (including other VRoid integrations) are left in place.
+Use the local desktop/CLI session on the computer running the bridge; this does not
+register a cloud ChatGPT connector.
+
+| Client | Configuration | Read-only verification |
+|---|---|---|
+| Codex CLI and the Codex surface of ChatGPT desktop | `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`) | `codex mcp get vroid-mcjo79`; run `vroid_status` in a local session |
+| Antigravity CLI, app and IDE | `~/.gemini/config/mcp_config.json`; existing legacy configs are also supported | Refresh Installed MCP Servers, then run `vroid_status` in a local session |
+
+Quit the clients before installing so they do not overwrite changes on exit. Then
+start VRoid Studio and open a fresh local client session. To opt out, use
+`-NoCodex` / `-NoAntigravity` on Windows PowerShell, or
+`--no-codex` / `--no-antigravity` on Linux. The Windows wizard has separate Codex and Antigravity checkboxes;
+use `/NOCODEX` or `/NOANTIGRAVITY` for silent setup. To register a nonstandard config, run
+`register_clients.py <codex|antigravity> <python> <vroid_mcp.py> --config <path>`
+with the bundled Python (or Python 3.11+ on Linux for Codex; `tomli` also works).
+Add `--remove` with the same paths and environment options to unregister a
+manually configured location. Uninstall leaves pre-existing and modified entries
+in place. Antigravity uses a small ownership receipt next to the configuration;
+without it, uninstall leaves the entry alone. No additional remote server,
+firewall rule, or account is needed.
+
+See the official [Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+and [Antigravity MCP guide](https://antigravity.google/docs/mcp/).
+
 ## Using it with your assistant
 
 **Before installing**, quit Claude Desktop completely (tray icon → *Quit*): it rewrites its configuration

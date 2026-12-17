@@ -7,7 +7,7 @@
 ; progress window. Nothing to launch afterwards: no console, no .cmd.
 ;
 ; Silent install:   VRoidMcp-Setup-v<ver>.exe /S [/GAMEDIR=<VRoid Studio folder>] [/D=<install folder>]
-;                   options: /NOCLAUDE /NODSH /FORCEBEPINEX
+;                   options: /NOCLAUDE /NODSH /NOCODEX /NOANTIGRAVITY /FORCEBEPINEX
 ; Silent uninstall: Uninstall-VRoidMcp.exe /S [/REMOVEBEPINEX] [/REMOVECACHE]
 
 Unicode true
@@ -143,6 +143,7 @@ Section "$(SecBridge)" SecBridge
   CopyFiles /SILENT "$PLUGINSDIR\payload\install.ps1" "$INSTDIR\setup"
   CopyFiles /SILENT "$PLUGINSDIR\payload\register_mcp.py" "$INSTDIR\setup"
   CopyFiles /SILENT "$PLUGINSDIR\payload\register_dsh.py" "$INSTDIR\setup"
+  CopyFiles /SILENT "$PLUGINSDIR\payload\register_clients.py" "$INSTDIR\setup"
   CopyFiles /SILENT "$PLUGINSDIR\payload\merge_cache.py" "$INSTDIR\setup"
   CopyFiles /SILENT "$PLUGINSDIR\payload\plugin\VRoidMcpBridge.dll" "$INSTDIR\setup\plugin"
   SetOutPath "$INSTDIR"
@@ -176,6 +177,12 @@ SectionEnd
 Section "$(SecDsh)" SecDsh
 SectionEnd
 
+Section "$(SecCodex)" SecCodex
+SectionEnd
+
+Section "$(SecAntigravity)" SecAntigravity
+SectionEnd
+
 Section /o "$(SecForceBie)" SecForceBie
 SectionEnd
 
@@ -183,6 +190,8 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecBridge} "$(DescBridge)"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecClaude} "$(DescClaude)"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDsh} "$(DescDsh)"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecCodex} "$(DescCodex)"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecAntigravity} "$(DescAntigravity)"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecForceBie} "$(DescForceBie)"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
@@ -202,6 +211,16 @@ Function .onInit
   ${GetOptions} $R0 "/NODSH" $R1
   ${IfNot} ${Errors}
     !insertmacro UnselectSection ${SecDsh}
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $R0 "/NOCODEX" $R1
+  ${IfNot} ${Errors}
+    !insertmacro UnselectSection ${SecCodex}
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $R0 "/NOANTIGRAVITY" $R1
+  ${IfNot} ${Errors}
+    !insertmacro UnselectSection ${SecAntigravity}
   ${EndIf}
   ClearErrors
   ${GetOptions} $R0 "/FORCEBEPINEX" $R1
@@ -255,6 +274,12 @@ Function BuildOpts
   ${IfNot} ${SectionIsSelected} ${SecDsh}
     StrCpy $Opts "$Opts -NoDsh"
   ${EndIf}
+  ${IfNot} ${SectionIsSelected} ${SecCodex}
+    StrCpy $Opts "$Opts -NoCodex"
+  ${EndIf}
+  ${IfNot} ${SectionIsSelected} ${SecAntigravity}
+    StrCpy $Opts "$Opts -NoAntigravity"
+  ${EndIf}
   ${If} ${SectionIsSelected} ${SecForceBie}
     StrCpy $Opts "$Opts -ForceBepInEx"
   ${EndIf}
@@ -278,11 +303,18 @@ Section "un.$(UnSecBridge)" UnSecBridge
   ; Plugin, BepInEx (optional) and assistant entries: done by install.ps1, run from a temp copy.
   ${If} ${FileExists} "$INSTDIR\setup\install.ps1"
     InitPluginsDir
-    CopyFiles /SILENT "$INSTDIR\setup\*.*" "$PLUGINSDIR"
-    nsExec::ExecToLog /OEM '${PS} -File "$PLUGINSDIR\install.ps1" -Uninstall -McpDir "$INSTDIR" -LogFile "$TEMP\VRoidMcp-uninstall.log"$Opts'
+    CopyFiles /SILENT "$INSTDIR\setup\install.ps1" "$PLUGINSDIR"
+    CopyFiles /SILENT "$INSTDIR\setup\register_mcp.py" "$PLUGINSDIR"
+    CopyFiles /SILENT "$INSTDIR\setup\register_dsh.py" "$PLUGINSDIR"
+    CopyFiles /SILENT "$INSTDIR\setup\register_clients.py" "$PLUGINSDIR"
+    CopyFiles /SILENT "$INSTDIR\setup\merge_cache.py" "$PLUGINSDIR"
+    CreateDirectory "$PLUGINSDIR\plugin"
+    CopyFiles /SILENT "$INSTDIR\setup\plugin\VRoidMcpBridge.dll" "$PLUGINSDIR\plugin"
+    nsExec::ExecToLog /OEM '${PS} -File "$PLUGINSDIR\install.ps1" -Uninstall -GameDir "$GameDir" -McpDir "$INSTDIR" -LogFile "$TEMP\VRoidMcp-uninstall.log"$Opts'
     Pop $0
     ${If} $0 != 0
-      DetailPrint "$(UnCleanupWarn) ($0)"
+      SetErrorLevel 2
+      Abort "$(UnCleanupWarn) ($0)"
     ${EndIf}
   ${EndIf}
 

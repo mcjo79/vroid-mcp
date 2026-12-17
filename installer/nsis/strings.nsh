@@ -98,3 +98,9 @@
   "Certains éléments n'ont pas pu être retirés ; voir le journal" \
   "一部の項目を削除できませんでした。ログを参照してください" \
   "部分项目无法删除；请查看日志"
+
+
+!insertmacro S SecCodex "Connect Codex" "Connecter Codex" "Codex に接続" "连接 Codex"
+!insertmacro S DescCodex "Registers VRoid MCP in Codex CLI and desktop when detected." "Déclare VRoid MCP dans Codex CLI et bureau si détectés." "検出された Codex CLI とデスクトップに VRoid MCP を登録。" "检测到 Codex 时，为 CLI 和桌面端注册 VRoid MCP。"
+!insertmacro S SecAntigravity "Connect Google Antigravity" "Connecter Google Antigravity" "Google Antigravity に接続" "连接 Google Antigravity"
+!insertmacro S DescAntigravity "Registers VRoid MCP in detected Antigravity configurations." "Déclare VRoid MCP dans les configurations Antigravity détectées." "検出された Antigravity 設定に VRoid MCP を登録。" "为检测到的 Antigravity 配置注册 VRoid MCP。"
