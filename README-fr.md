@@ -8,12 +8,42 @@ Permet à une IA (Claude Code, Claude Desktop…) de lire et modifier le modèle
 IA ──MCP (stdio)──> mcp_server/vroid_mcp.py ──HTTP 127.0.0.1:7811──> plugin BepInEx (dans VRoid) ──> VRoidCore.Editing.Context
 ```
 
+## Nouveautés de la 0.17
+
+- **Accès fichier confiné** : toute commande qui lit ou écrit un fichier (open, save-as, export VRM,
+  calque PNG, custom item) n'accepte que des chemins sous les dossiers autorisés — par défaut
+  `~/Documents/VRoidMcp`, `out/` et `work/`. Modifier la liste dans `config/allowed_roots.json` ou
+  avec `VROID_ALLOWED_ROOTS` (séparés par le séparateur de chemins du système ; `*` lève la
+  restriction). Chemins relatifs, réseau, périphériques et caractères de contrôle refusés. Inspiré de
+  `vroidstudio-mcp` (MIT).
+- **`vroid_set_params`** : 1 à 64 changements d'une même catégorie en un appel ; cibles, doublons,
+  valeurs finies et setters validés avant tout setter, valeurs inchangées ignorées, et model updater
+  de VRoid suspendu pendant les setters — un seul rebuild au lieu d'un par changement. Non atomique :
+  en cas d'échec le préfixe appliqué est renvoyé.
+- **`vroid_clear_slot`** : vide un emplacement de tenue comme l'entrée Clear de VRoid (Outfit/Tops,
+  Bottoms, Onepiece, InnerTop, Socks, Shoes...), annulable.
+- **63 outils**. Docs alignées sur VRoid Studio 2.17.1.
+
+## Nouveautés de la 0.16
+
+- **Noms de presets lisibles** : 1 363 libellés anglais clairs (« White High Collar Top »,
+  « High Soft Blush »…) livrés dans `config/preset_labels_en.json` remplacent les libellés générés
+  (« Tops 001 ») dans le cache des presets ; une annotation manuelle reste prioritaire. Importés de
+  [brainrom/vroid-studio-mcp](https://github.com/brainrom/vroid-studio-mcp) (MIT).
+- **Garde-fous numériques** : NaN / Infinity sont refusés dans les arguments de tous les outils et
+  dans le pont HTTP (un NaN peut bloquer la boucle de reconstruction de VRoid).
+- **`vroid_probe`** : sonde de vie répondue hors de la file du thread principal — elle répond encore
+  pendant un export VRM ou un long batch (`alive`, `busy`, `pending`, `secondsSinceLastPump`).
+- **`vroid_frame`** : cadre la caméra sur `body`, `face`, `head`, `upper`, `legs` ou `feet` sous un
+  angle `front`, `back`, `left`, `right`, `threequarter_left` ou `threequarter_right` en un appel.
+- **63 outils**.
+
 ## Nouveautés de la 0.15
 
 - **Ajustement fin des coiffures** : lecture et déplacement des points de contrôle des
   mèches dessinées au pinceau, duplication d'une mèche avec décalage, affectation d'un
   matériau partagé à un groupe ou à une mèche, et lecture/réglage des groupes d'os de
-  cheveux (nombre d'os, ressort, raideur, gravité, collider). 59 outils.
+  cheveux (nombre d'os, ressort, raideur, gravité, collider). 63 outils.
 - La liste `vroid_list_hair_groups` expose désormais les `strandIds` des groupes brush,
   adresses des nouveaux outils de mèches.
 
@@ -203,11 +233,15 @@ de chaque groupe (corps, visage...). Elle se régénère avec VRoid ouvert :
 python tools/gen_reference.py
 ```
 
-La documentation est aussi disponible en japonais et en chinois simplifié (voir les liens de langue en haut).
+Des résumés du README sont disponibles en japonais et en chinois simplifié (liens de langue en haut) ;
+le README anglais est le document complet.
+
+L'index des outils du site vient du même registre : lancez `python tools/gen_site_tools.py` après
+avoir ajouté un outil (`--check` signale une dérive).
 
 Pour un agent qui utilise le serveur via MCP (DeepSeek Harness inclus), voir
 [`docs/AGENT_REFERENCE_EN.md`](docs/AGENT_REFERENCE_EN.md) : la référence anglaise
-complète, avec les 59 outils et tous les paramètres par section/catégorie, les
+complète, avec les 63 outils et tous les paramètres par section/catégorie, les
 paramètres physiques et les limites des expressions faciales. Elle est générée
 depuis le registre vivant avec `python tools/gen_agent_reference_en.py`. Harness reçoit
 le contrat court via MCP `initialize`, les schémas des outils via `tools/list`, et cette
@@ -262,7 +296,7 @@ informations propres à un vêtement (vignette, description, tags, couleurs, mé
 
 ## Outils exposés
 
-59 outils `vroid_*` (aide, lot, cycle de vie, **export VRM**, cadrage, paramètres, couleurs, calques, cheveux,
+63 outils `vroid_*` (aide, lot, cycle de vie, **export VRM**, cadrage, paramètres, couleurs, calques, cheveux,
 presets, taille, caméra, captures...) : liste complète et description dans `docs/REFERENCE.md`. Les outils de
 cycle de vie sont `vroid_create`, `vroid_open`, `vroid_save`, `vroid_main_menu` et `vroid_exit` ; le cadrage se
 règle avec `vroid_framing_get/set/reset` ; `vroid_status` indique aussi le fichier courant et l'état modifié.
@@ -325,8 +359,10 @@ nécessaire :
 python -m unittest discover -s tests -v
 ```
 
-La CI lance la même suite sur push/PR (`.github/workflows/tests.yml`). Les smoke tests propres à
-VRoid (create/open/save, capture, build de presets) restent manuels : ils exigent l'éditeur et BepInEx.
+La CI lance la même suite sur push/PR sous Linux et Windows (`.github/workflows/tests.yml`) : la
+traduction des chemins suit la convention de l'hôte, donc les tests Proton et installeur passent sur
+les deux. Les smoke tests propres à VRoid (create/open/save, capture, build de presets) restent manuels :
+ils exigent l'éditeur et BepInEx.
 
 ## Mode minimisé / arrière-plan
 
@@ -387,7 +423,10 @@ Les vêtements n'ont pas de curseurs de couleur : leur couleur vient de leurs ca
 ## Licence
 
 MIT — voir [`LICENSE`](LICENSE). Le code adapté de `vroid-studio-mcp` est couvert par sa
-notice MIT dans [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). VRoid Studio, BepInEx et
+notice MIT dans [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) ; cette notice couvre aussi les
+1 363 libellés de presets de `config/preset_labels_en.json` et les idées reprises de
+[brainrom/vroid-studio-mcp](https://github.com/brainrom/vroid-studio-mcp) (garde-fous numériques,
+sonde non bloquante, cadrage caméra sémantique). VRoid Studio, BepInEx et
 leurs ressources ne sont pas distribués avec ce projet.
 
 ## Pièges IL2CPP rencontrés

@@ -4,13 +4,15 @@
 
 VRoid Studio で開いているモデルを AI（Claude Code、Claude Desktop、DeepSeek Harness など）から読み取り・編集するローカル MCP ブリッジです。
 
+このページは概要です。完全なドキュメントは英語の [README.md](README.md) にあります。
+
 ## 必要環境
 
 - Windows 10 / 11 と VRoid Studio 2.16（Steam）
 - **Python 3.12、numpy、Pillow を同梱**。Python のインストールも PATH の設定も不要です。
 - BepInEx 6 IL2CPP（インストーラーが導入）
 - 管理者権限は不要です。
-- Linux では Steam Proton でも動作します（`docs/PROTON.md`、英語/フランス語）。VRoid と BepInEx は Proton のプレフィックス内、MCP サーバーは Linux ネイティブで動きます。
+- Linux では Steam Proton でも動作します（`docs/PROTON.md`、英語/フランス語）。VRoid と BepInEx は Proton のプレフィックス内、MCP サーバーは Linux ネイティブで動きます。Linux では `VRoidMcp-Linux-v<version>.tar.gz` を展開し `./install-linux.sh` を実行します。
 
 ## インストール
 
@@ -36,9 +38,24 @@ VRoidMcp-Setup-v<version>.exe /S /GAMEDIR="<VRoid Studio フォルダー>" /NOCL
 Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 ```
 
+## 0.17 の新機能
+
+- **ファイルアクセスの制限**：ファイルを読み書きするすべてのコマンド（open、save-as、VRM 書き出し、レイヤー PNG、カスタムアイテム）は、許可フォルダー内のパスのみ受け付けます。既定は `~/Documents/VRoidMcp`、`out/`、`work/`。`config/allowed_roots.json` または環境変数 `VROID_ALLOWED_ROOTS`（OS のパス区切りで列挙、`*` で解除）で変更できます。相対パス・ネットワーク・デバイス・制御文字を含むパスは拒否されます（vroidstudio-mcp、MIT に着想）。
+- **`vroid_set_params`**：同じカテゴリの 1〜64 件の変更を一度に適用。対象・重複・有限値・setter を適用前に検証し、変化しない値はスキップ。setter 実行中は VRoid の model updater を止めるため、リビルドは 1 回で済みます。非原子的で、失敗時は適用済みの先頭部分を返します。
+- **`vroid_clear_slot`**：VRoid の Clear 項目と同じように衣装スロットを空にします（Outfit/Tops、Bottoms、Onepiece、InnerTop、Socks、Shoes...）。元に戻せます。
+- **63 ツール**。ドキュメントを VRoid Studio 2.17.1 に合わせました。
+
+## 0.16 の新機能
+
+- **読みやすいプリセット名**：1,363 個の英語ラベル（例「White High Collar Top」「High Soft Blush」）を `config/preset_labels_en.json` に同梱し、プリセットキャッシュの自動ラベル（「Tops 001」）を置き換えます。手動アノテーションは優先されます。[brainrom/vroid-studio-mcp](https://github.com/brainrom/vroid-studio-mcp)（MIT）から取り込み。
+- **数値ガード**：すべてのツール引数と HTTP ブリッジで NaN / Infinity を拒否（NaN は VRoid の再構築ループを止めることがあります）。
+- **`vroid_probe`**：VRoid のメインスレッドのキューを通らずに応答する生存確認（VRM 書き出しや長いバッチ中でも応答、`alive`・`busy`・`pending`・`secondsSinceLastPump`）。
+- **`vroid_frame`**：`body`・`face`・`head`・`upper`・`legs`・`feet` の領域を、`front`・`back`・`left`・`right`・`threequarter_left`・`threequarter_right` の角度で 1 回の呼び出しでカメラに収めます。
+- **63 ツール**。
+
 ## 0.15 の新機能
 
-- **髪の細部調整**：ブラシで描いた毛束の制御点の読み取り・移動、毛束の複製（オフセット付き）、グループ／毛束への共有ヘアマテリアル割り当て、ヘアボーングループの読み取り・設定（ボーン数、バネ根元率、硬さ、重力、コライダー半径）。59 ツール。
+- **髪の細部調整**：ブラシで描いた毛束の制御点の読み取り・移動、毛束の複製（オフセット付き）、グループ／毛束への共有ヘアマテリアル割り当て、ヘアボーングループの読み取り・設定（ボーン数、バネ根元率、硬さ、重力、コライダー半径）。63 ツール。
 - `vroid_list_hair_groups` はブラシグループの `strandIds` を返すようになりました。
 
 ## 0.14 の新機能
@@ -66,7 +83,7 @@ Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 インストール後、VRoid Studio を起動し、Claude Code / Claude Desktop / DeepSeek Harness を再起動して、「VRoid が応答するか確認して」のように日本語で依頼します。
 アシスタントには、サーバーの指示、`vroid-studio` スキル（`~/.claude/skills` と `~/.dsh/skills`）、MCP リソース `vroid://agent/...`、プロンプト（`start`・`character`・`export_vrm`・`help`）が自動で提供されます。
 
-## 主な機能（59 ツール）
+## 主な機能（63 ツール）
 
 - セクション／カテゴリ／パラメータの読み取りと編集
 - テクスチャとレイヤーの書き出し・再読み込み・色変更
@@ -77,7 +94,7 @@ Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 
 ## ドキュメント
 
-- **エージェント向け英語リファレンス**: [AGENT_REFERENCE_EN.md](docs/AGENT_REFERENCE_EN.md) — 59 ツール、全セクション／カテゴリのパラメータ、身体寸法、表情の制限
+- **エージェント向け英語リファレンス**: [AGENT_REFERENCE_EN.md](docs/AGENT_REFERENCE_EN.md) — 63 ツール、全セクション／カテゴリのパラメータ、身体寸法、表情の制限
 - [MCP リファレンス](docs/REFERENCE.md)（フランス語）
 - [テクスチャ編集](docs/TEXTURES.md)（フランス語）
 - [Web サイト](https://mcjo79.github.io/vroid-mcp/ja/)

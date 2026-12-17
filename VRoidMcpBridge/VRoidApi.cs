@@ -61,7 +61,7 @@ public static class VRoidApi
         var file = FileLifecycle.Info();
         return new
         {
-            plugin = "VRoidMcpBridge 0.15.0",
+            plugin = "VRoidMcpBridge 0.17.0",
             startedUtc = Started.ToString("o"),   // change à chaque lancement de VRoid : sert à déclencher le scan du cache
             unity = Application.unityVersion,
             modelOpen = file.modelOpen,
@@ -262,6 +262,71 @@ public static class VRoidApi
             d.Cast<Il2Gen.IEnumerable<Il2Gen.KeyValuePair<IColorPath, UColor>>>(), true));
         return new { ok = true, group = groupId, key, color = new { r, g, b, a } };
     }
+
+    /// <summary>
+    /// Applique d'un coup plusieurs réglages d'un même groupe en désactivant le VRoidCoreModelUpdater
+    /// pendant les commandes : un seul rebuild au lieu de N (comme set_params de vroidstudio-mcp).
+    /// kind = blendshape | bone | color. Non atomique : en cas d'échec, renvoie le préfixe appliqué.
+    /// </summary>
+    public static object SetMany(string groupId, System.Text.Json.Nodes.JsonArray changes)
+    {
+        if (string.IsNullOrEmpty(groupId)) throw new ArgumentException("missing parameter: group");
+        if (changes == null || changes.Count == 0) throw new ArgumentException("missing parameter: changes");
+        if (changes.Count > 64) throw new ArgumentException("at most 64 changes per call");
+        RequireContext();
+        VRoidCoreModelUpdater updater = null;
+        var held = false;
+        try
+        {
+            var ups = UnityEngine.Object.FindObjectsOfType<VRoidCoreModelUpdater>();
+            if (ups != null && ups.Length > 0) updater = ups[0];
+            if (updater != null && updater.enabled) { updater.enabled = false; held = true; }
+        }
+        catch { }
+
+        var applied = new List<object>();
+        try
+        {
+            foreach (var node in changes)
+            {
+                var kind = node?["kind"]?.GetValue<string>() ?? "blendshape";
+                var key = node?["key"]?.GetValue<string>();
+                if (string.IsNullOrEmpty(key)) throw new ArgumentException("change without key");
+                if (kind == "color")
+                {
+                    float r = node["r"].GetValue<float>();
+                    float g = node["g"].GetValue<float>();
+                    float b = node["b"].GetValue<float>();
+                    float a = node["a"] != null ? node["a"].GetValue<float>() : 1f;
+                    if (!float.IsFinite(r) || !float.IsFinite(g) || !float.IsFinite(b) || !float.IsFinite(a))
+                        throw new ArgumentException("color components must be finite numbers");
+                    SetColor(groupId, key, r, g, b, a);
+                    applied.Add(new { key, kind, r, g, b, a });
+                }
+                else
+                {
+                    float value = node["value"].GetValue<float>();
+                    if (!float.IsFinite(value)) throw new ArgumentException("parameter " + key + " must be a finite number");
+                    if (kind == "bone") SetBone(groupId, key, value);
+                    else SetBlendShape(groupId, key, value);
+                    applied.Add(new { key, kind, value });
+                }
+            }
+        }
+        catch (Il2CppException e)
+        {
+            if (held && updater != null) { try { updater.enabled = true; } catch { } held = false; }
+            throw new InvalidOperationException(
+                "change " + applied.Count + " failed after " + applied.Count + " applied; it may have applied too: " +
+                (e.InnerException?.Message ?? e.Message));
+        }
+        finally
+        {
+            if (held && updater != null) { try { updater.enabled = true; } catch { } }
+        }
+        return new { ok = true, count = applied.Count, applied, nativeRebuildsSuppressed = held };
+    }
+
 
     public static Task<object> Undo() => MainThread.RunAsync<object>(tcs =>
     {

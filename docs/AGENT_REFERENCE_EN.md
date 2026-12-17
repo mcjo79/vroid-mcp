@@ -1,12 +1,12 @@
 # VRoid MCP Bridge — Agent Reference (English)
 
-Version 0.15.0 · generated from the live MCP tool registry and a model-open N00 session.
+Version 0.17.0 · generated from the live MCP tool registry and a model-open N00 session.
 
 Audience: an AI agent using the **`vroid`** MCP server through DeepSeek Harness (or any MCP client). It assumes no access to the VRoid Studio or VRoid MCP source code. The server, plugin, Python runtime and client integration are already installed.
 
 ## What is available
 
-- **59 MCP tools** named `vroid_*`; names, arguments and JSON schemas are available from the client's `tools/list`.
+- **63 MCP tools** named `vroid_*`; names, arguments and JSON schemas are available from the client's `tools/list`.
 - **One open model at a time**. Edits are real VRoid edits, undoable with Ctrl+Z / `vroid_undo`.
 - **`vroid_help`** works without VRoid and supports `en`, `fr`, `ja`, `zh-CN`; topics: `overview`, `tools`, `lifecycle`, `export`, `framing`, `thumbnails`, `colors`, `outfit`, `sessions`, `errors`, `languages`, `batch`.
 - **Preset cache tools** can search without VRoid; `vroid_preset_cache_*` does not require an open model.
@@ -732,7 +732,7 @@ Use `vroid_list_presets(filter=...)` to search by category or resource path, `vr
 
 ## Complete MCP tool reference
 
-The server exposes **59 tools**. This is the authoritative list; the same descriptions and JSON schemas are available to the client through MCP `tools/list`.
+The server exposes **63 tools**. This is the authoritative list; the same descriptions and JSON schemas are available to the client through MCP `tools/list`.
 
 Tool names and arguments are always English. `vroid_help` is the only tool that works without VRoid; all others need VRoid Studio running with the bridge loaded.
 
@@ -758,6 +758,14 @@ Run several vroid_* operations sequentially in one MCP call and return a text su
 ### `vroid_status`
 
 Report whether VRoid Studio responds, whether a model is open, its current file, whether it has unsaved changes (dirty) and whether the editor is ready.
+
+| Argument | Type | Required | Description | Constraints |
+|---|---|---|---|---|
+| — | — | — | — | No arguments. |
+
+### `vroid_probe`
+
+Probe the bridge without going through VRoid's main-thread queue: it answers even while a long operation is running (VRM export, batch, loading) when vroid_status waits. Returns alive, busy, pending, secondsSinceLastPump and unityContext. Use it to tell whether VRoid is still working or no longer responds.
 
 | Argument | Type | Required | Description | Constraints |
 |---|---|---|---|---|
@@ -856,7 +864,7 @@ Change the framing of a category/body part (e.g. Clothing/Tops, Clothing/Shoes, 
 | `half` | number | no | half-width as a fraction of height |  |
 | `distance` | number | no | zoom-out factor (default 3.3; 4.2 for a whole outfit) |  |
 | `yaw` | number | no | orientation in degrees: 0 front, 90 profile, 180 back |  |
-| `fit` | string | no |  | enum: region, full-body |
+| `fit` | string | no | region = relevant area, full-body = whole character (complete outfit) | enum: region, full-body |
 
 ### `vroid_framing_reset`
 
@@ -884,7 +892,7 @@ List the parameters of a group (blendshape sliders, bones, colors) with their cu
 
 ### `vroid_get_item_params`
 
-List every adjustable parameter of the model's items, including the ones VRoid shows under Customize > Parameters for clothing (skirt tighter/wider/shorter/longer, sleeve length, collar...) but which live outside the outfit groups: vroid_list_groups and vroid_get_params do not see them. Returns groups (type, active flag, number of editable elements, current values) and the model's global parameters. Set one with vroid_set_blendshape or vroid_set_bone using the returned group id and key.
+List every adjustable parameter of the model's items, including the shape sliders VRoid shows under Customize > Parameters for clothing and accessories (skirt tighter/wider/shorter/longer, sleeve thickness, width, length, hood...), which vroid_get_params does not return. Each group has 'pars' (regular parameters) and 'sliders' (key, label, value). Clothing sliders range 0..100 (not 0..1); the last word of the label says what they do (Narrow = tighter, Spread = wider, Short, Long...). Set one with vroid_set_blendshape group=<group> key=<slider key> value=<0..100>; undoable. 'type' filters by group type, e.g. TransferableGroupType.N00.Level1.Bottoms.
 
 | Argument | Type | Required | Description | Constraints |
 |---|---|---|---|---|
@@ -926,15 +934,34 @@ Set a parameter by section/category and key or short label; dispatches to bone, 
 | `param` | string | yes | parameter key, path or short label from vroid_enter |  |
 | `value` | number or string | yes | numeric value, #RRGGBB or r,g,b |  |
 
+### `vroid_set_params`
+
+Apply 1 to 64 parameter changes in one category at once (grouped update). Every target, duplicate, finite value and setter is checked before any setter runs; changes already equal to the current value are skipped. VRoid's model updater is held while the setters run, so the whole batch costs one rebuild instead of one per change (nativeRebuildsSuppressed). Not atomic: on failure the applied prefix is returned and the failing change may have applied - inspect before retrying. Use it instead of a vroid_batch of vroid_set_param calls when changing many sliders of the same category.
+
+| Argument | Type | Required | Description | Constraints |
+|---|---|---|---|---|
+| `section` | string | yes | section, e.g. Face, Hairstyle, Body, Outfit |  |
+| `category` | string | yes | category or human label from vroid_categories |  |
+| `changes` | array of objects | yes | changes: list of {parameter, value}; parameter = key or short label from vroid_enter | items: 1..64; `parameter` (string), `value` (number or string) |
+
+### `vroid_clear_slot`
+
+Clear an outfit slot like VRoid's Clear entry: removes the item applied in that category (Outfit/Tops, Bottoms, Onepiece, InnerTop, Socks, Shoes...). section + category as vroid_categories names them. Undoable (Ctrl+Z). Returns {cleared, empty, removed}.
+
+| Argument | Type | Required | Description | Constraints |
+|---|---|---|---|---|
+| `section` | string | yes | section, e.g. Outfit |  |
+| `category` | string | yes | category or label, e.g. Tops, Bottoms, Shoes |  |
+
 ### `vroid_set_blendshape`
 
-Set a shape slider (blendshape) of a group. Undoable in VRoid (Ctrl+Z).
+Set a shape slider (blendshape) of a group. Undoable in VRoid (Ctrl+Z). Also sets clothing/accessory preset sliders: pass a 'template:...' key from vroid_get_item_params (values 0..100). Returns the value read back from VRoid.
 
 | Argument | Type | Required | Description | Constraints |
 |---|---|---|---|---|
 | `group` | string | yes | group id |  |
-| `key` | string | yes | parameter key (see vroid_get_params) |  |
-| `value` | number | yes | new value |  |
+| `key` | string | yes | parameter key (see vroid_get_params), or the 'template:...' key of a clothing slider (see vroid_get_item_params) |  |
+| `value` | number | yes | new value (0..1; 0..100 for a clothing slider) |  |
 
 ### `vroid_set_bone`
 
@@ -995,7 +1022,7 @@ Recolor a texture layer in place, preserving transparency; undoable. mode 'multi
 | `r` | number | yes | red 0..1 |  |
 | `g` | number | yes | green 0..1 |  |
 | `b` | number | yes | blue 0..1 |  |
-| `mode` | string | no |  | enum: multiply, colorize |
+| `mode` | string | no | multiply keeps shadows and folds, colorize forces the hue | enum: multiply, colorize |
 | `strength` | number | no | strength 0..1 (default 1) |  |
 
 ### `vroid_export_layer`
@@ -1263,8 +1290,8 @@ Add or correct the label, description, tags and colors of a preset in the shared
 | `key` | string | yes | preset resource path or id |  |
 | `label` | string | no | manual label (overrides the generated label) |  |
 | `description` | string | no | short text |  |
-| `tags` | array of string | no |  |  |
-| `colors` | array of string | no |  |  |
+| `tags` | array of string | no | short lowercase tags (type, colour, length, style) |  |
+| `colors` | array of string | no | dominant colours as short names |  |
 | `author` | string | yes | who annotates (e.g. AI model name) |  |
 | `replace` | boolean | no | replace tags/colors instead of adding |  |
 
@@ -1301,19 +1328,28 @@ Aim the VRoid 3D view at the model from another angle before a capture. action: 
 
 | Argument | Type | Required | Description | Constraints |
 |---|---|---|---|---|
-| `action` | string | yes |  | enum: get, angles, rotate, zoom, pan, reset, mode, projection, custom |
+| `action` | string | yes | action to run (get by default) | enum: get, angles, rotate, zoom, pan, reset, mode, projection, custom |
 | `x` | number | no | angle or X offset |  |
 | `y` | number | no | angle or Y offset |  |
 | `dx` | number | no | relative X rotation |  |
 | `dy` | number | no | relative Y rotation |  |
 | `d` | number | no | zoom |  |
 | `mode` | string | no | preset rotation name |  |
-| `px` | number | no |  |  |
-| `py` | number | no |  |  |
-| `pz` | number | no |  |  |
-| `cx` | number | no |  |  |
-| `cy` | number | no |  |  |
-| `cz` | number | no |  |  |
+| `px` | number | no | camera position X (custom mode) |  |
+| `py` | number | no | camera position Y (custom mode) |  |
+| `pz` | number | no | camera position Z (custom mode) |  |
+| `cx` | number | no | camera target X (custom mode) |  |
+| `cy` | number | no | camera target Y (custom mode) |  |
+| `cz` | number | no | camera target Z (custom mode) |  |
+
+### `vroid_frame`
+
+Frame the camera on one region of the character at a given angle in a single call: region = body, face, head, upper, legs or feet; angle = front (default), back, left, right, threequarter_left or threequarter_right. Uses the model's real bounds (like vroid_camera custom), resets to the front view and waits for the move to finish before returning, ready for vroid_screenshot. For a preset category framing use vroid_framing_*.
+
+| Argument | Type | Required | Description | Constraints |
+|---|---|---|---|---|
+| `region` | string | no | region to frame (default: body) | enum: body, face, head, upper, legs, feet |
+| `angle` | string | no | view angle (default: front) | enum: front, back, left, right, threequarter_left, threequarter_right |
 
 ### `vroid_apply_custom`
 
@@ -1448,4 +1484,4 @@ vroid_face_preview(name='', weight=0)      # reset
 python tools/gen_agent_reference_en.py
 ```
 
-_Generated 2026-11-11 from VRoid MCP Bridge 0.15.0._
+_Generated 2026-12-16 from VRoid MCP Bridge 0.17.0._

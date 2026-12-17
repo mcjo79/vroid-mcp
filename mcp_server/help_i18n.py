@@ -872,13 +872,13 @@ GROUP_LABELS = {
 }
 
 TOOL_GROUPS = [
-    ("start", ["vroid_help", "vroid_status"]),
+    ("start", ["vroid_help", "vroid_status", "vroid_probe"]),
     ("lifecycle", ["vroid_create", "vroid_open", "vroid_save", "vroid_main_menu", "vroid_exit"]),
     ("export", ["vroid_export_vrm", "vroid_export_vrm_options"]),
     ("framing", ["vroid_framing_get", "vroid_framing_set", "vroid_framing_reset"]),
     ("batch", ["vroid_batch"]),
     ("inspect", ["vroid_list_groups", "vroid_sections", "vroid_categories", "vroid_enter",
-                 "vroid_get_params", "vroid_get_item_params", "vroid_set_param", "vroid_set_blendshape",
+                 "vroid_get_params", "vroid_get_item_params", "vroid_set_param", "vroid_set_params", "vroid_set_blendshape",
                  "vroid_set_bone", "vroid_set_color"]),
     ("textures", ["vroid_list_layers", "vroid_colorize", "vroid_recolor_layer", "vroid_export_layer",
                   "vroid_import_layer"]),
@@ -887,10 +887,10 @@ TOOL_GROUPS = [
               "vroid_begin_hair_edit"]),
     ("history", ["vroid_undo", "vroid_redo", "vroid_screenshot"]),
     ("presets", ["vroid_list_presets", "vroid_apply_preset", "vroid_clothing_colors",
-                 "vroid_begin_clothing_edit", "vroid_apply_custom", "vroid_remove_item",
+                 "vroid_begin_clothing_edit", "vroid_apply_custom", "vroid_remove_item", "vroid_clear_slot",
                  "vroid_preset_cache_search", "vroid_preset_cache_annotate", "vroid_preset_thumbnail",
                  "vroid_preset_cache_sync", "vroid_preset_cache_build"]),
-    ("body", ["vroid_measure", "vroid_set_body_size", "vroid_camera", "vroid_face_preview"]),
+    ("body", ["vroid_measure", "vroid_set_body_size", "vroid_camera", "vroid_frame", "vroid_face_preview"]),
 ]
 
 

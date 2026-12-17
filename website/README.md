@@ -43,6 +43,20 @@ website/
     └── img/                   images optimisées, OG EN/FR, icônes
 ```
 
+## Index des outils
+
+La table `#tools` des quatre pages est synchronisée depuis le registre MCP
+(`mcp_server/tool_i18n.py`), elle n'est pas écrite à la main :
+
+```powershell
+python tools/gen_site_tools.py           # met à jour les quatre pages
+python tools/gen_site_tools.py --check   # signale une dérive sans rien écrire
+```
+
+Le script insère les nouveaux outils dans le groupe de leur outil ancre (`ANCHORS`),
+met à jour le compteur du groupe et les nombres d'outils de la page. Un nouveau
+groupe demande d'ajouter une ancre dans le script.
+
 ## Publication (après confirmation)
 
 Le site est prévu pour GitHub Pages via GitHub Actions (`.github/workflows/pages.yml`).

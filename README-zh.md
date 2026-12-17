@@ -4,13 +4,15 @@
 
 本地 MCP 桥接，让 AI（Claude Code、Claude Desktop、DeepSeek Harness 等）读取和编辑 VRoid Studio 中打开的模型。
 
+本页为概要；完整文档请参阅英文 [README.md](README.md)。
+
 ## 环境要求
 
 - Windows 10 / 11 与 VRoid Studio 2.16（Steam）
 - **已内置 Python 3.12、numpy 和 Pillow**。无需安装 Python，也无需配置 PATH。
 - BepInEx 6 IL2CPP（由安装器安装）
 - 无需管理员权限。
-- 也可在 Linux 上通过 Steam Proton 使用（见 `docs/PROTON.md`，英文/法文）。VRoid 与 BepInEx 运行在 Proton 前缀内，MCP 服务器原生运行于 Linux。
+- 也可在 Linux 上通过 Steam Proton 使用（见 `docs/PROTON.md`，英文/法文）。VRoid 与 BepInEx 运行在 Proton 前缀内，MCP 服务器原生运行于 Linux。Linux 请解压 `VRoidMcp-Linux-v<version>.tar.gz` 并运行 `./install-linux.sh`。
 
 ## 安装
 
@@ -36,9 +38,24 @@ VRoidMcp-Setup-v<version>.exe /S /GAMEDIR="<VRoid Studio 文件夹>" /NOCLAUDE /
 Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 ```
 
+## 0.17 新功能
+
+- **文件访问受限**：所有读写文件的命令（open、另存为、VRM 导出、图层 PNG、自定义物品）只接受允许文件夹内的路径。默认是 `~/Documents/VRoidMcp`、`out/`、`work/`。可在 `config/allowed_roots.json` 或环境变量 `VROID_ALLOWED_ROOTS`（用系统路径分隔符隔开，`*` 解除限制）中修改。相对路径、网络路径、设备路径和含控制字符的路径会被拒绝（灵感来自 vroidstudio-mcp，MIT）。
+- **`vroid_set_params`**：一次应用同一类别的 1 至 64 项更改。目标、重复、有限值和 setter 都在执行前检查，未变化的值跳过；setter 执行期间暂停 VRoid 的 model updater，因此只需一次重建。非原子：失败时返回已应用的前缀。
+- **`vroid_clear_slot`**：像 VRoid 的 Clear 项一样清空服装槽位（Outfit/Tops、Bottoms、Onepiece、InnerTop、Socks、Shoes……），可撤销。
+- **63 个工具**。文档已对齐 VRoid Studio 2.17.1。
+
+## 0.16 新功能
+
+- **可读的预设名称**：1,363 个英文标签（如“White High Collar Top”“High Soft Blush”）随 `config/preset_labels_en.json` 提供，替换预设缓存中自动生成的标签（“Tops 001”）；手动注释仍优先。取自 [brainrom/vroid-studio-mcp](https://github.com/brainrom/vroid-studio-mcp)（MIT）。
+- **数值保护**：所有工具参数和 HTTP 桥接都会拒绝 NaN / Infinity（NaN 可能让 VRoid 的重建循环卡住）。
+- **`vroid_probe`**：不经过 VRoid 主线程队列的存活探针，在导出 VRM 或长批次执行期间也能应答（`alive`、`busy`、`pending`、`secondsSinceLastPump`）。
+- **`vroid_frame`**：一次调用把相机对准 `body`、`face`、`head`、`upper`、`legs` 或 `feet`，角度可选 `front`、`back`、`left`、`right`、`threequarter_left`、`threequarter_right`。
+- **63 个工具**。
+
 ## 0.15 新功能
 
-- **精细头发编辑**：读取和移动手绘笔刷发束的控制点，带偏移复制发束，为组或发束分配共享头发材质，并读取/设置头发骨骼组（骨骼数、弹簧根部比例、刚度、重力、碰撞体半径）。59 个工具。
+- **精细头发编辑**：读取和移动手绘笔刷发束的控制点，带偏移复制发束，为组或发束分配共享头发材质，并读取/设置头发骨骼组（骨骼数、弹簧根部比例、刚度、重力、碰撞体半径）。63 个工具。
 - `vroid_list_hair_groups` 现在为笔刷组返回 `strandIds`。
 
 ## 0.14 新功能
@@ -66,7 +83,7 @@ Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 安装后，启动 VRoid Studio，再重启 Claude Code / Claude Desktop / DeepSeek Harness，然后直接用中文提出请求，例如“检查 VRoid 是否响应”。
 助手会自动获得：服务器说明、`vroid-studio` 技能（`~/.claude/skills` 和 `~/.dsh/skills`）、MCP 资源 `vroid://agent/...`，以及提示词 `start`、`character`、`export_vrm`、`help`。
 
-## 主要功能（59 个工具）
+## 主要功能（63 个工具）
 
 - 分区/类别/参数的读取与编辑
 - 贴图与图层导出、重新导入、改色
@@ -77,7 +94,7 @@ Uninstall-VRoidMcp.exe /S /REMOVEBEPINEX /REMOVECACHE
 
 ## 文档
 
-- **面向代理的英文参考**: [AGENT_REFERENCE_EN.md](docs/AGENT_REFERENCE_EN.md) — 59 个工具、每个分区/类别的参数、身体尺寸和表情限制
+- **面向代理的英文参考**: [AGENT_REFERENCE_EN.md](docs/AGENT_REFERENCE_EN.md) — 63 个工具、每个分区/类别的参数、身体尺寸和表情限制
 - [MCP 参考](docs/REFERENCE.md)（法语）
 - [贴图编辑](docs/TEXTURES.md)（法语）
 - [网站](https://mcjo79.github.io/vroid-mcp/zh/)

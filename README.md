@@ -8,12 +8,41 @@ Lets an AI (Claude Code, Claude Desktop…) read and edit the model open in VRoi
 AI ──MCP (stdio)──> mcp_server/vroid_mcp.py ──HTTP 127.0.0.1:7811──> BepInEx plugin (inside VRoid) ──> VRoidCore.Editing.Context
 ```
 
+## What's new in 0.17
+
+- **File access is confined**: every command that reads or writes a file (open, save-as, VRM export,
+  layer PNG, custom item files) only accepts paths inside the allowed folders — by default
+  `~/Documents/VRoidMcp`, `out/` and `work/`. Change the list in `config/allowed_roots.json` or with
+  `VROID_ALLOWED_ROOTS` (separated by the OS path separator; `*` lifts the restriction). Relative,
+  network, device and control-character paths are refused. Inspired by `vroidstudio-mcp` (MIT).
+- **`vroid_set_params`**: 1 to 64 changes in one category at once; targets, duplicates, finite values
+  and setters are checked before any setter runs, unchanged values are skipped, and VRoid's model
+  updater is held while the setters run — one rebuild instead of one per change. Not atomic: on
+  failure the applied prefix is returned.
+- **`vroid_clear_slot`**: empties an outfit slot like VRoid's Clear entry (Outfit/Tops, Bottoms,
+  Onepiece, InnerTop, Socks, Shoes...), undoable.
+- **63 tools**. Docs aligned with VRoid Studio 2.17.1.
+
+## What's new in 0.16
+
+- **Readable preset names**: 1,363 human-readable English labels (e.g. "White High Collar Top",
+  "High Soft Blush") ship in `config/preset_labels_en.json` and replace the generated labels
+  ("Tops 001") in the preset cache; a manual annotation still wins. Imported from
+  [brainrom/vroid-studio-mcp](https://github.com/brainrom/vroid-studio-mcp) (MIT).
+- **Numeric guards**: NaN / Infinity are now rejected in every tool argument and in the HTTP bridge
+  (a NaN can trap VRoid's rebuild loop).
+- **`vroid_probe`**: a liveness probe answered outside VRoid's main-thread queue — it still answers
+  during a VRM export or a long batch, with `alive`, `busy`, `pending`, `secondsSinceLastPump`.
+- **`vroid_frame`**: frame the camera on `body`, `face`, `head`, `upper`, `legs` or `feet` at an angle
+  `front`, `back`, `left`, `right`, `threequarter_left` or `threequarter_right` in one call.
+- **63 tools**.
+
 ## What's new in 0.15
 
 - **Fine hair authoring**: read and move the control points of hand-drawn brush
   strands, duplicate a strand with an offset, assign a shared hair material to a
   group or strand, and read/set hair bone groups (bone count, spring root rate,
-  stiffness, gravity, collider radius). 59 tools.
+  stiffness, gravity, collider radius). 63 tools.
 - `vroid_list_hair_groups` now returns `strandIds` for brush groups, used by the new
   strand tools.
 
@@ -199,11 +228,15 @@ face…). Regenerate it with VRoid open:
 python tools/gen_reference.py
 ```
 
-The reference and `docs/TEXTURES.md` are written in French. Documentation is also available in Japanese and Simplified Chinese (see the language links at the top).
+The reference and `docs/TEXTURES.md` are written in French. Shorter README summaries are available in
+Japanese and Simplified Chinese (links at the top); the English README is the complete one.
+
+The website's tool index comes from the same registry: run `python tools/gen_site_tools.py` after
+adding a tool (`--check` reports drift).
 
 For an AI agent using the server through MCP (including DeepSeek Harness), see
 [`docs/AGENT_REFERENCE_EN.md`](docs/AGENT_REFERENCE_EN.md): the complete English
-agent reference covering all 59 tools and every section/category parameter, with
+agent reference covering all 63 tools and every section/category parameter, with
 physical parameters and facial-expression limits. It is generated from the live
 registry with `python tools/gen_agent_reference_en.py`. Harness receives the short
 contract through MCP `initialize`, all tool schemas through `tools/list`, and this
@@ -257,7 +290,7 @@ Per-item facts (thumbnail, description, tags, colors, mannequin/capture metadata
 
 ## Exposed tools
 
-59 `vroid_*` tools (help, batch, lifecycle, **VRM export**, framing, parameters, colors, layers, hair, presets,
+63 `vroid_*` tools (help, batch, lifecycle, **VRM export**, framing, parameters, colors, layers, hair, presets,
 body size, camera, screenshots…): full list and descriptions in `docs/REFERENCE.md`. The lifecycle tools are
 `vroid_create`, `vroid_open`, `vroid_save`, `vroid_main_menu` and `vroid_exit`; framing is configured by
 `vroid_framing_get/set/reset`; `vroid_status` also reports the current file and the dirty flag.
@@ -317,8 +350,10 @@ semantics, generated labels, and framing defaults/overrides. It needs no VRoid i
 python -m unittest discover -s tests -v
 ```
 
-CI runs the same suite on push/PR (`.github/workflows/tests.yml`). VRoid-specific smoke tests
-(create/open/save, screenshot, preset build) remain manual because they need the editor and BepInEx.
+CI runs the same suite on push/PR on Linux and Windows (`.github/workflows/tests.yml`): path
+translation follows the host convention, so the Proton and installer tests pass on both. VRoid-specific
+smoke tests (create/open/save, screenshot, preset build) remain manual because they need the editor and
+BepInEx.
 
 ## Minimized / background mode
 
@@ -388,7 +423,10 @@ Good to know:
 ## License
 
 MIT — see [`LICENSE`](LICENSE). Code adapted from `vroid-studio-mcp` is covered by its MIT
-notice in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). VRoid Studio, BepInEx and their
+notice in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); that notice also covers the 1,363
+preset labels in `config/preset_labels_en.json` and the ideas taken from
+[brainrom/vroid-studio-mcp](https://github.com/brainrom/vroid-studio-mcp) (numeric guards,
+non-blocking probe, semantic camera framing). VRoid Studio, BepInEx and their
 assets are not distributed with this project.
 
 ## IL2CPP pitfalls

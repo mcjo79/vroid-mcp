@@ -7,6 +7,24 @@
   Copyright (c) 2026 Ilya Chelyadin and vroid-studio-mcp contributors.
   MIT License. Adapted code is mainly the IL2CPP reflection helpers in
   `VRoidMcpBridge/Interop.cs` and parts of the catalog/interop approach.
+  Its preset label data (`data/labels/*.json`, commit 0696c34) is shipped as
+  `config/preset_labels_en.json` (1,363 readable English preset names).
+  Also inspired by its numeric guards, non-blocking status probe and
+  semantic camera framing.
+
+- **vroidstudio-mcp** — https://github.com/drew-codes-things/vroidstudio-mcp
+  Copyright (c) 2026 drew-codes-things and vroid-studio-mcp contributors.
+  MIT License (fork of brainrom/vroid-studio-mcp). Inspires the file-path
+  confinement (`mcp_server/path_policy.py`, `config/allowed_roots.json`), the
+  grouped parameter update (`vroid_set_params`, `VRoidApi.SetMany`), the
+  `vroid_clear_slot` tool. Its VRoid Studio 2.17.1 internal-API notes are copied
+  to `docs/INTERNAL_API_2.17.1.md` and `docs/QUIRKS_2.17.1.md`.
+
+- **Atlas-Agent-Teams** — https://github.com/MonumentalSystems/Atlas-Agent-Teams
+  Copyright (c) 2026 Monumental Systems. MIT License. Its `3d-design` team roles
+  (3d-analyst reference analysis, texturer material consistency) inspired the
+  condensed checklist `agent/skills/vroid-studio/reference-fidelity.md`. The
+  generic UV/PBR material was not kept.
 
 The MIT permission notice for that project is reproduced below:
 

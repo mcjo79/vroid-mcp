@@ -72,6 +72,9 @@ Inspect, change one thing, look, continue:
   previews one; reset with `name='' weight=0` before exporting or capturing a neutral face.
 - **Many steps or variants**: `vroid_batch` (up to 200 sequential operations, no rollback, at most
   8 images returned). Save before a destructive batch.
+- **Match a reference illustration** (face, outfit, textures, skin tone): read
+  `reference-fidelity.md` in this skill folder — palette sampling, the trait→tool table, tested
+  texture recipes and what VRoid cannot do.
 - **Export VRM**: `vroid_export_vrm path=...` (VRM 1.0 by default, `version=0` for VRM 0.x).
   Options left out use VRoid's defaults: transparent meshes deleted, no reduction. Reduction sliders
   `hair|face|body|outfit` 0..100, `material_mode` 0 Default / 1 = 2 / 2 = 8 / 3 = 12 materials,

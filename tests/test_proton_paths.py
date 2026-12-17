@@ -19,12 +19,13 @@ import vroid_mcp  # noqa: E402
 class ProtonPathTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.prefix = os.path.join(self.tmp.name, "pfx")
+        self.tmpdir = os.path.realpath(self.tmp.name)
+        self.prefix = os.path.join(self.tmpdir, "pfx")
         os.makedirs(os.path.join(self.prefix, "drive_c", "users", "steamuser",
                                  "AppData", "LocalLow", "pixiv", "VRoid Studio"))
         self.paths = proton_paths.ProtonPaths(
-            prefix=self.prefix, drives={"D": os.path.join(self.tmp.name, "data")}, source="test")
-        proton_paths.configure(prefix=self.prefix, drives={"D": os.path.join(self.tmp.name, "data")})
+            prefix=self.prefix, drives={"D": os.path.join(self.tmpdir, "data")}, source="test")
+        proton_paths.configure(prefix=self.prefix, drives={"D": os.path.join(self.tmpdir, "data")})
 
     def tearDown(self):
         proton_paths.reset()
@@ -35,7 +36,7 @@ class ProtonPathTests(unittest.TestCase):
             "/home/mcjo/models/a.vroid",
             "/tmp/with space/é.vrm",
             os.path.join(self.prefix, "drive_c", "users", "steamuser", "x.vroid"),
-            os.path.join(self.tmp.name, "data", "games", "b.vroid"),
+            os.path.join(self.tmpdir, "data", "games", "b.vroid"),
         ]
         for host in cases:
             win = self.paths.to_windows(host)
@@ -47,11 +48,11 @@ class ProtonPathTests(unittest.TestCase):
         self.assertEqual(self.paths.to_windows("/home/a"), "Z:\\home\\a")
         self.assertEqual(self.paths.to_windows(os.path.join(self.prefix, "drive_c", "users")),
                          "C:\\users")
-        self.assertEqual(self.paths.to_windows(os.path.join(self.tmp.name, "data", "x")),
+        self.assertEqual(self.paths.to_windows(os.path.join(self.tmpdir, "data", "x")),
                          "D:\\x")
         self.assertEqual(self.paths.to_host("Z:\\home\\a"), "/home/a")
         self.assertEqual(self.paths.to_host("C:\\users"), os.path.join(self.prefix, "drive_c", "users"))
-        self.assertEqual(self.paths.to_host("D:\\x"), os.path.join(self.tmp.name, "data", "x"))
+        self.assertEqual(self.paths.to_host("D:\\x"), os.path.join(self.tmpdir, "data", "x"))
 
     def test_unknown_drive_is_not_guessed(self):
         self.assertEqual(self.paths.to_host("E:\\jeu"), "E:\\jeu")
@@ -110,6 +111,7 @@ class ProtonPathTests(unittest.TestCase):
 class PrefixDiscoveryTests(unittest.TestCase):
     def test_libraryfolders_and_discovery(self):
         with tempfile.TemporaryDirectory() as tmp:
+            tmp = os.path.realpath(tmp)
             root = os.path.join(tmp, "Steam")
             lib = os.path.join(tmp, "SteamLibrary")
             os.makedirs(os.path.join(root, "steamapps"))
@@ -124,6 +126,7 @@ class PrefixDiscoveryTests(unittest.TestCase):
 
     def test_missing_prefix(self):
         with tempfile.TemporaryDirectory() as tmp:
+            tmp = os.path.realpath(tmp)
             self.assertIsNone(proton_paths.discover_prefix("1486350", roots=[tmp]))
 
 
@@ -143,7 +146,8 @@ class BridgeTranslationTests(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.prefix = os.path.join(self.tmp.name, "pfx")
+        self.tmpdir = os.path.realpath(self.tmp.name)
+        self.prefix = os.path.join(self.tmpdir, "pfx")
         os.makedirs(os.path.join(self.prefix, "drive_c", "users", "steamuser"))
         proton_paths.configure(prefix=self.prefix)
         self.old_bridge = vroid_mcp.BRIDGE

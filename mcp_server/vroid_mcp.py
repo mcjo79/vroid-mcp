@@ -17,6 +17,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import preset_cache  # noqa: E402
 import proton_paths  # noqa: E402
+import path_policy  # noqa: E402
 import help_i18n  # noqa: E402
 import tool_i18n  # noqa: E402
 import prompts  # noqa: E402
@@ -194,6 +195,7 @@ TOOLS = [
                        "reported by path only. Save before destructive sequences.",
         "inputSchema": {"type": "object", "properties": {
             "operations": {"type": "array", "minItems": 1, "maxItems": 200,
+                           "description": "opérations à exécuter dans l'ordre (1 à 200)",
                            "items": {"type": "object", "properties": {
                                "tool": {"type": "string", "description": "vroid_* tool name"},
                                "args": {"type": "object", "description": "arguments for that tool"}},
@@ -207,6 +209,14 @@ TOOLS = [
         "name": "vroid_status",
         "description": "Indique si VRoid Studio répond, si un modèle est ouvert, son fichier courant, "
                        "s'il est modifié (dirty) et si l'éditeur est prêt.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "vroid_probe",
+        "description": "Teste le pont sans passer par la file du thread principal VRoid : répond même pendant "
+                       "une opération longue (export VRM, batch, chargement) quand vroid_status attend. "
+                       "Renvoie alive, busy, pending, secondsSinceLastPump, unityContext. À utiliser pour savoir "
+                       "si VRoid travaille encore ou s'il ne répond plus.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
@@ -311,7 +321,8 @@ TOOLS = [
             "half": _num("demi-largeur en fraction de hauteur"),
             "distance": _num("facteur de recul (défaut 3.3 ; 4.2 tenue complète)"),
             "yaw": _num("orientation en degrés : 0 face, 90 profil, 180 dos"),
-            "fit": {"type": "string", "enum": ["region", "full-body"]}},
+            "fit": {"type": "string", "enum": ["region", "full-body"],
+                    "description": "region = zone utile, full-body = personnage entier (tenue complète)"}},
             "required": ["category"]},
     },
     {
@@ -375,6 +386,37 @@ TOOLS = [
             "required": ["section", "category", "param", "value"]},
     },
     {
+        "name": "vroid_set_params",
+        "description": "Apply 1 to 64 parameter changes in one category at once (grouped update). Every target, "
+                       "duplicate, finite value and setter is checked before any setter runs; changes already "
+                       "equal to the current value are skipped. VRoid's model updater is held while the setters "
+                       "run, so the whole batch costs one rebuild instead of one per change "
+                       "(nativeRebuildsSuppressed). Not atomic: on failure the applied prefix is returned and the "
+                       "failing change may have applied — inspect before retrying. Use it instead of a vroid_batch "
+                       "of vroid_set_param calls when changing many sliders of the same category.",
+        "inputSchema": {"type": "object", "properties": {
+            "section": _str("section, e.g. Face, Hairstyle, Body, Outfit"),
+            "category": _str("category or human label from vroid_categories"),
+            "changes": {"type": "array", "minItems": 1, "maxItems": 64,
+                        "description": "changes: list of {parameter, value}; parameter = key or short label from vroid_enter",
+                        "items": {"type": "object", "properties": {
+                            "parameter": {"type": "string", "description": "parameter key, path or short label"},
+                            "value": {"type": ["number", "string"], "description": "numeric value, #RRGGBB or r,g,b"}},
+                            "required": ["parameter", "value"]}}},
+            "required": ["section", "category", "changes"]},
+    },
+    {
+        "name": "vroid_clear_slot",
+        "description": "Vide un emplacement de tenue, comme l'entrée Clear de l'éditeur VRoid : retire l'élément "
+                       "appliqué à cette catégorie (Outfit/Tops, Bottoms, Onepiece, InnerTop, Socks, Shoes...). "
+                       "section + category comme vroid_categories les nomme. Annulable (Ctrl+Z). Renvoie "
+                       "{cleared, empty, removed}.",
+        "inputSchema": {"type": "object", "properties": {
+            "section": _str("section, ex. Outfit"),
+            "category": _str("catégorie ou libellé, ex. Tops, Bottoms, Shoes")},
+            "required": ["section", "category"]},
+    },
+    {
         "name": "vroid_set_blendshape",
         "description": "Règle un curseur de forme (blendshape) d'un groupe. Annulable dans VRoid (Ctrl+Z).",
         "inputSchema": {"type": "object", "properties": {
@@ -430,7 +472,8 @@ TOOLS = [
         "inputSchema": {"type": "object", "properties": {
             "transferable": _str("id de l'élément (vroid_list_layers)"), "image": _str("id de l'image"),
             "node": _str("id du calque"), "r": _num("rouge 0..1"), "g": _num("vert 0..1"), "b": _num("bleu 0..1"),
-            "mode": {"type": "string", "enum": ["multiply", "colorize"]},
+            "mode": {"type": "string", "enum": ["multiply", "colorize"],
+                     "description": "multiply = garde ombres et plis, colorize = impose la teinte"},
             "strength": _num("intensité 0..1 (défaut 1)")},
             "required": ["transferable", "image", "node", "r", "g", "b"]},
     },
@@ -650,7 +693,10 @@ TOOLS = [
         "inputSchema": {"type": "object", "properties": {
             "key": _str("chemin de ressource ou id du preset"), "label": _str("libellé manuel (remplace le label généré)"),
             "description": _str("texte court"),
-            "tags": {"type": "array", "items": {"type": "string"}}, "colors": {"type": "array", "items": {"type": "string"}},
+            "tags": {"type": "array", "items": {"type": "string"},
+                     "description": "tags courts en minuscules (type, couleur, longueur, style)"},
+            "colors": {"type": "array", "items": {"type": "string"},
+                       "description": "couleurs dominantes en noms courts"},
             "author": _str("qui annote (ex. nom du modèle d'IA)"),
             "replace": {"type": "boolean", "description": "remplacer les tags/couleurs au lieu d'ajouter"}},
             "required": ["key", "author"]},
@@ -697,11 +743,29 @@ TOOLS = [
                        "zoom (d), pan (x,y), reset (vue initiale), mode (rotation prédéfinie de VRoid), "
                        "projection (bascule perspective/orthographique), custom (px,py,pz,cx,cy,cz).",
         "inputSchema": {"type": "object", "properties": {
-            "action": {"type": "string", "enum": ["get", "angles", "rotate", "zoom", "pan", "reset", "mode", "projection", "custom"]},
+            "action": {"type": "string", "enum": ["get", "angles", "rotate", "zoom", "pan", "reset", "mode", "projection", "custom"],
+                       "description": "action à exécuter (get par défaut)"},
             "x": _num("angle ou décalage X"), "y": _num("angle ou décalage Y"), "dx": _num("rotation relative X"),
             "dy": _num("rotation relative Y"), "d": _num("zoom"), "mode": _str("nom de rotation prédéfinie"),
-            "px": _num(""), "py": _num(""), "pz": _num(""), "cx": _num(""), "cy": _num(""), "cz": _num("")},
+            "px": _num("position X de la caméra (mode custom)"), "py": _num("position Y de la caméra (mode custom)"),
+            "pz": _num("position Z de la caméra (mode custom)"), "cx": _num("cible X de la caméra (mode custom)"),
+            "cy": _num("cible Y de la caméra (mode custom)"), "cz": _num("cible Z de la caméra (mode custom)")},
             "required": ["action"]},
+    },
+    {
+        "name": "vroid_frame",
+        "description": "Cadre la caméra sur une zone du personnage et sous un angle donnés, en une seule commande : "
+                       "region = body, face, head, upper, legs ou feet ; angle = front (défaut), back, left, right, "
+                       "threequarter_left ou threequarter_right. Utilise les bounds réels du modèle (comme "
+                       "vroid_camera custom), remet la vue de face puis attend la fin du mouvement avant de rendre "
+                       "la main — prêt pour vroid_screenshot. Pour un cadrage de catégorie de preset, utiliser "
+                       "vroid_framing_*.",
+        "inputSchema": {"type": "object", "properties": {
+            "region": {"type": "string", "enum": ["body", "face", "head", "upper", "legs", "feet"],
+                       "description": "zone à cadrer (défaut : body)"},
+            "angle": {"type": "string", "enum": ["front", "back", "left", "right",
+                                                  "threequarter_left", "threequarter_right"],
+                      "description": "angle de vue (défaut : front)"}}},
     },
     {
         "name": "vroid_apply_custom",
@@ -1088,6 +1152,46 @@ def _enter(section, category):
     return {**g, "pathPrefix": f"{g['section']}/{g['category']}", "params": params}
 
 
+def _probe():
+    """Interroge /debug, répondu sur le thread HTTP (jamais la file du thread principal VRoid)."""
+    t0 = time.time()
+    try:
+        res = call_bridge("/debug", timeout=3)
+    except Exception as exc:  # pont arrêté, VRoid fermé...
+        return {"alive": False, "error": str(exc)}
+    out = dict(res) if isinstance(res, dict) else {"debug": res}
+    out["alive"] = True
+    out["roundTripMs"] = round((time.time() - t0) * 1000)
+    pending = out.get("pending") or 0
+    since = out.get("secondsSinceLastPump")
+    out["busy"] = bool(pending) or (isinstance(since, (int, float)) and since > 1.0)
+    return out
+
+
+def _finite(value, name="value"):
+    """Convertit en float et refuse NaN/Infinity (un NaN peut bloquer le rebuild VRoid)."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be a number (got {value!r})")
+    if not math.isfinite(v):
+        raise ValueError(f"{name} must be a finite number (got {value!r})")
+    return v
+
+
+def _reject_non_finite(obj, path="args"):
+    """Refuse NaN/Infinity n'importe où dans les arguments d'un outil."""
+    if isinstance(obj, float):
+        if not math.isfinite(obj):
+            raise ValueError(f"{path} must be a finite number (got {obj!r})")
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            _reject_non_finite(v, f"{path}.{k}")
+    elif isinstance(obj, (list, tuple)):
+        for i, v in enumerate(obj):
+            _reject_non_finite(v, f"{path}[{i}]")
+
+
 def _parse_param_value(kind, value):
     if kind == "color":
         s = str(value).strip()
@@ -1095,28 +1199,128 @@ def _parse_param_value(kind, value):
             return {"r": int(s[1:3], 16) / 255, "g": int(s[3:5], 16) / 255, "b": int(s[5:7], 16) / 255}
         parts = [x for x in re.split(r"[, ]+", s) if x]
         if len(parts) >= 3:
-            return {"r": float(parts[0]), "g": float(parts[1]), "b": float(parts[2])}
+            return {"r": _finite(parts[0], "r"), "g": _finite(parts[1], "g"), "b": _finite(parts[2], "b")}
         raise ValueError("color value must be #RRGGBB or r,g,b (0..1)")
-    return float(value)
+    return _finite(value)
+
+
+def _match_param(params, param):
+    """Trouve un paramètre par clé exacte ou par libellé humain (comme vroid_set_param)."""
+    wanted = (param or "").strip().lower()
+    if not wanted:
+        raise ValueError("empty parameter name")
+    exact = [p for p in params if str(p.get("key")).lower() == wanted or
+             str(p.get("paramKey")).lower() == wanted]
+    if exact:
+        return exact[0]
+    matches = [p for p in params
+               if wanted in _humanize(p.get("key")).lower() or wanted in str(p.get("key")).lower()]
+    if not matches:
+        raise ValueError(f"unknown parameter: {param} (use vroid_enter to list keys/labels)")
+    if len(matches) > 1:
+        names = ", ".join(p.get("key") for p in matches[:8])
+        raise ValueError(f"ambiguous parameter {param!r}; matches: {names}")
+    return matches[0]
+
+
+def _context_ready(timeout=8.0):
+    """Attend que VRoid ait fini le rebuild (context_state), retourne le dernier état lu."""
+    import time as _time
+    t0 = _time.time()
+    st = None
+    while _time.time() - t0 < timeout:
+        st = call_bridge("/context_state")
+        if isinstance(st, dict) and st.get("error"):
+            return False, st
+        if st.get("commandExecutable") and not st.get("modifyingEditingModel") \
+                and not st.get("modifyingCheckingModel") and not st.get("needsUpdate"):
+            return True, st
+        _time.sleep(0.15)
+    return False, st
+
+
+def _set_params(section, category, changes):
+    """Applique 1 à 64 changements d'une même catégorie en un seul rebuild.
+
+    Chaque changement : {"parameter": clé/libellé, "value": nombre | "#RRGGBB" | r,g,b}.
+    Tout est validé avant le moindre setter (cible, doublon, valeur finie, setter connu).
+    Les valeurs inchangées sont ignorées. Le VRoidCoreModelUpdater est suspendu pendant les
+    setters (drapeau nativeRebuildsSuppressed) — non atomique : en cas d'échec, le préfixe
+    appliqué est renvoyé et le changement fautif a pu s'appliquer.
+    """
+    if not isinstance(changes, list) or not changes:
+        raise ValueError("changes must be a non-empty array of {parameter, value}")
+    if len(changes) > 64:
+        raise ValueError("at most 64 changes per call")
+    g = _resolve_group(section, category)
+    params = call_bridge("/params", query={"group": g["group"]})
+    if isinstance(params, dict) and params.get("error"):
+        return params
+    prepared, unchanged, seen = [], [], set()
+    for i, ch in enumerate(changes):
+        if not isinstance(ch, dict):
+            raise ValueError(f"change {i}: expected an object {{parameter, value}}")
+        sel = ch.get("parameter", ch.get("key", ch.get("param")))
+        if not sel:
+            raise ValueError(f"change {i}: missing parameter")
+        if "value" not in ch:
+            raise ValueError(f"change {i}: missing value")
+        p = _match_param(params, sel)
+        key = p.get("key") or p.get("paramKey")
+        kind = p.get("kind")
+        if key in seen:
+            raise ValueError(f"change {i}: duplicate parameter '{sel}' (key {key})")
+        seen.add(key)
+        if kind == "color":
+            rgb = _parse_param_value("color", ch["value"])
+            cur = p.get("value") or {}
+            if all(abs(float(cur.get(c, 0) or 0) - rgb[c]) < 1e-4 for c in ("r", "g", "b")):
+                unchanged.append({"parameter": sel, "key": key, "value": ch["value"]})
+                continue
+            item = {"kind": "color", "key": key, **rgb}
+            prepared.append((item, {"parameter": sel, "key": key, "kind": kind, "value": ch["value"]}))
+        elif kind in ("bone", "blendshape"):
+            v = _finite(ch["value"], f"change {i} value")
+            cur = p.get("value")
+            if isinstance(cur, (int, float)) and abs(float(cur) - v) < 1e-6:
+                unchanged.append({"parameter": sel, "key": key, "value": v})
+                continue
+            item = {"kind": kind, "key": key, "value": v}
+            prepared.append((item, {"parameter": sel, "key": key, "kind": kind, "value": v}))
+        else:
+            raise ValueError(f"change {i}: unsupported parameter kind {kind!r} for '{sel}'")
+    if not prepared:
+        return {"ok": True, "group": g["group"], "section": g["section"], "category": g["category"],
+                "count": 0, "applied": [], "unchanged": unchanged, "nativeRebuildsSuppressed": False}
+    res = call_bridge("/set_many", body={"group": g["group"], "changes": [x[0] for x in prepared]}, timeout=120)
+    if isinstance(res, dict) and res.get("error"):
+        return {"ok": False, "error": res.get("message") or res.get("error"), "http_status": res.get("http_status")}
+    ok_ready, st = _context_ready(8.0)
+    return {"ok": True, "group": g["group"], "section": g["section"], "category": g["category"],
+            "count": len(prepared), "applied": [x[1] for x in prepared], "unchanged": unchanged,
+            "nativeRebuildsSuppressed": bool(res.get("nativeRebuildsSuppressed")),
+            "modelReady": bool(ok_ready), "state": st}
+
+
+def _clear_slot(section, category):
+    """Vide un emplacement (comme l'entrée Clear de VRoid) : retire le groupe de la catégorie.
+
+    Accepte la section et la catégorie telles que vroid_categories les nomme
+    (Outfit/Tops, Outfit/Bottoms, Outfit/InnerTop...). Renvoie {cleared, empty, removed}.
+    """
+    g = _resolve_group(section, category)
+    res = call_bridge("/remove_group", body={"group": g["category"]}, timeout=120)
+    if isinstance(res, dict) and res.get("error"):
+        return res
+    removed = res.get("removed") if isinstance(res, dict) else None
+    return {"section": g["section"], "category": g["category"], "cleared": True, "empty": True,
+            "removed": removed or []}
 
 
 def _set_param(section, category, param, value):
     g = _resolve_group(section, category)
     params = call_bridge("/params", query={"group": g["group"]})
-    wanted = (param or "").strip().lower()
-    exact = [p for p in params if str(p.get("key")).lower() == wanted or
-             str(p.get("paramKey")).lower() == wanted]
-    if exact:
-        chosen = exact[0]
-    else:
-        matches = [p for p in params
-                   if wanted in _humanize(p.get("key")).lower() or wanted in str(p.get("key")).lower()]
-        if not matches:
-            raise ValueError(f"unknown parameter: {param} (use vroid_enter to list keys/labels)")
-        if len(matches) > 1:
-            names = ", ".join(p.get("key") for p in matches[:8])
-            raise ValueError(f"ambiguous parameter {param!r}; matches: {names}")
-        chosen = matches[0]
+    chosen = _match_param(params, param)
     kind = chosen.get("kind")
     key = chosen.get("key") or chosen.get("paramKey")
     if kind == "color":
@@ -1179,6 +1383,57 @@ def frame_region(category):
         "center": [round(cx, 4), round(cy, 4), round(cz, 4)],
         "position": [round(px, 4), round(cy, 4), round(pz, 4)],
         "span": round(span, 4),
+        "boundsMaxY": round(h, 4),
+    }
+
+
+_FRAME_REGIONS = {
+    # top/bottom = fractions de la hauteur du modèle (0 = sommet, 1 = pieds) ; distance = facteur de recul.
+    "body": {"top": 0.0, "bottom": 1.0, "distance": 4.2},
+    "face": {"top": 0.02, "bottom": 0.20, "distance": 3.3},
+    "head": {"top": 0.0, "bottom": 0.26, "distance": 3.3},
+    "upper": {"top": 0.0, "bottom": 0.55, "distance": 3.3},
+    "legs": {"top": 0.45, "bottom": 1.0, "distance": 3.3},
+    "feet": {"top": 0.80, "bottom": 1.0, "distance": 3.3},
+}
+_FRAME_ANGLES = {
+    "front": 0.0, "threequarter_right": 45.0, "right": 90.0,
+    "back": 180.0, "threequarter_left": -45.0, "left": -90.0,
+}
+
+
+def frame_semantic(region="body", angle="front"):
+    """Cadre grossièrement une zone (body, face, head, upper, legs, feet) sous un angle donné.
+    Même principe que frame_region : bounds réels du modèle, reset, vue custom, attente."""
+    region = str(region or "body").strip().lower()
+    angle = str(angle or "front").strip().lower()
+    if region not in _FRAME_REGIONS:
+        raise ValueError(f"unknown region {region!r}; use: {', '.join(_FRAME_REGIONS)}")
+    if angle not in _FRAME_ANGLES:
+        raise ValueError(f"unknown angle {angle!r}; use: {', '.join(_FRAME_ANGLES)}")
+    prof = _FRAME_REGIONS[region]
+    m = call_bridge("/measure")
+    h = m["boundsMaxY"]
+    cx = m.get("centerX", 0.0)
+    cz = m.get("centerZ", 0.0)
+    top, bottom = h * (1 - prof["top"]), h * (1 - prof["bottom"])
+    span = max(top - bottom, 0.14 * h) * 1.1
+    cy = (top + bottom) / 2
+    distance = prof["distance"] * span
+    yaw = _FRAME_ANGLES[angle]
+    rad = math.radians(yaw)
+    px = cx + distance * math.sin(rad)
+    pz = cz + distance * math.cos(rad)
+    call_bridge("/camera", body={"action": "reset"})
+    time.sleep(0.6)
+    call_bridge("/camera", body={
+        "action": "custom", "px": px, "py": cy, "pz": pz, "cx": cx, "cy": cy, "cz": cz})
+    time.sleep(1.3)  # la caméra se déplace en douceur : attendre la fin avant de capturer
+    return {
+        "region": region, "angle": angle, "yaw": yaw,
+        "distance": round(distance, 4),
+        "center": [round(cx, 4), round(cy, 4), round(cz, 4)],
+        "position": [round(px, 4), round(cy, 4), round(pz, 4)],
         "boundsMaxY": round(h, 4),
     }
 
@@ -1663,6 +1918,7 @@ def _run_batch(args):
 
 
 def run_tool(name, args):
+    _reject_non_finite(args)
     if name == "vroid_batch":
         return _run_batch(args)
     if name == "vroid_help":
@@ -1674,12 +1930,14 @@ def run_tool(name, args):
         if isinstance(res, dict):
             res["proton"] = proton_paths.get().describe()
         return res
+    if name == "vroid_probe":
+        return _probe()
     if name == "vroid_create":
         return call_bridge("/create", body={"gender": args["gender"]}, timeout=180)
     if name == "vroid_open":
-        return call_bridge("/open", body={"path": args["path"]}, timeout=180)
+        return call_bridge("/open", body={"path": path_policy.resolve(args["path"])}, timeout=180)
     if name == "vroid_save":
-        body = {"path": args["path"]} if args.get("path") else {}
+        body = {"path": path_policy.resolve(args["path"])} if args.get("path") else {}
         return call_bridge("/save", body=body, timeout=180)
     if name == "vroid_export_vrm":
         keys = ("path", "version", "title", "author", "model_version", "delete_transparent", "hair_cross_section",
@@ -1687,6 +1945,7 @@ def run_tool(name, args):
                 "texture_mode", "atlas_resolution", "hair_bones", "leave")
         body = {k: (("true" if args[k] else "false") if isinstance(args[k], bool) else args[k])
                 for k in keys if k in args and args[k] is not None}
+        body["path"] = path_policy.resolve(body.get("path"), "path")
         return call_bridge("/vrm_export", body=body, timeout=900)
     if name == "vroid_export_vrm_options":
         res = call_bridge("/vrm_export_options", timeout=180)
@@ -1734,12 +1993,17 @@ def run_tool(name, args):
             return call_bridge("/face_blendshapes", query={"filter": args.get("filter", "")})
         return call_bridge("/face_preview", body={"name": args.get("name", ""), "weight": args.get("weight", 100)})
     if name == "vroid_apply_custom":
-        f = args.get("file") or preset_cache.get(args["key"]).get("file")
+        if args.get("file"):
+            f = path_policy.resolve(args["file"], "file")
+        else:
+            f = preset_cache.get(args["key"]).get("file")
         return call_bridge("/apply_custom", body={"file": f}, timeout=180)
     if name == "vroid_remove_item":
         return call_bridge("/remove_group", body={"group": args["group"]}, timeout=120)
     if name == "vroid_camera":
         return call_bridge("/camera", body=args)
+    if name == "vroid_frame":
+        return frame_semantic(args.get("region", "body"), args.get("angle", "front"))
     if name == "vroid_measure":
         h, raw = measure_cm()
         return {"height_cm": round(h, 1), "raw": raw}
@@ -1772,6 +2036,10 @@ def run_tool(name, args):
         return _enter(args["section"], args["category"])
     if name == "vroid_set_param":
         return _set_param(args["section"], args["category"], args["param"], args["value"])
+    if name == "vroid_set_params":
+        return _set_params(args["section"], args["category"], args.get("changes"))
+    if name == "vroid_clear_slot":
+        return _clear_slot(args["section"], args["category"])
     if name == "vroid_set_blendshape":
         return call_bridge("/set_blendshape", body=args)
     if name == "vroid_set_bone":
@@ -1785,9 +2053,12 @@ def run_tool(name, args):
     if name == "vroid_recolor_layer":
         return call_bridge("/recolor_layer", body=args, timeout=120)
     if name == "vroid_export_layer":
-        return call_bridge("/export_layer", body=args, timeout=120)
+        body = dict(args)
+        body["path"] = path_policy.resolve(body.get("path"), "path")
+        return call_bridge("/export_layer", body=body, timeout=120)
     if name == "vroid_import_layer":
         body = dict(args)
+        body["path"] = path_policy.resolve(body.get("path"), "path")
         if "as_new_layer" in body:
             body["as_new_layer"] = "true" if body["as_new_layer"] else "false"
         return call_bridge("/import_layer", body=body, timeout=120)
@@ -1841,7 +2112,7 @@ def handle(msg):
         return {
             "protocolVersion": params.get("protocolVersion", PROTOCOL_VERSION),
             "capabilities": {"tools": {}, "prompts": {}, "resources": {}},
-            "serverInfo": {"name": "vroid-studio", "version": "0.15.0"},
+            "serverInfo": {"name": "vroid-studio", "version": "0.17.0"},
             "instructions": help_i18n.INITIALIZE_INSTRUCTIONS,
         }
     if method == "ping":

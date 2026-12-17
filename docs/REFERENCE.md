@@ -1,10 +1,10 @@
 # Référence du pont MCP VRoid
 
-Mise à jour manuelle du 2026-11-11 pour VRoidMcpBridge 0.15.0 (Unity 6000.0.62f1) ;
+Mise à jour manuelle du 2026-12-16 pour VRoidMcpBridge 0.17.0 (Unity 6000.0.62f1) ;
 à régénérer avec `tools/gen_reference.py` VRoid ouvert.
 
 Voir aussi `docs/TEXTURES.md` pour l'édition des textures et de leurs calques.
-La référence anglaise destinée aux agents (59 outils, toutes les sections/catégories, paramètres physiques et expressions) est [`docs/AGENT_REFERENCE_EN.md`](AGENT_REFERENCE_EN.md).
+La référence anglaise destinée aux agents (63 outils, toutes les sections/catégories, paramètres physiques et expressions) est [`docs/AGENT_REFERENCE_EN.md`](AGENT_REFERENCE_EN.md).
 
 ## Outils MCP
 
@@ -13,6 +13,7 @@ La référence anglaise destinée aux agents (59 outils, toutes les sections/cat
 | `vroid_help` | Manuel intégré, sans VRoid : `topic=overview|tools|lifecycle|export|framing|thumbnails|colors|outfit|sessions|errors|languages|batch`, `lang=en|fr|ja|zh-CN`. L'index des outils est généré depuis le registre. |
 | `vroid_batch` | Exécute jusqu'à 200 opérations `vroid_*` séquentiellement dans un seul appel MCP. `stop_on_error` (défaut true), `include_images` (défaut true, plafond 8 images / 16 Mio). Pas de batch imbriqué ni de rollback automatique. Résumé texte + images dans la même réponse. |
 | `vroid_status` | Indique si VRoid Studio répond, si un modèle est ouvert, son fichier courant, s'il est modifié (dirty) et si l'éditeur est prêt. |
+| `vroid_probe` | Sonde le pont sans passer par la file du thread principal VRoid : répond même pendant une opération longue (export VRM, batch, chargement) alors que `vroid_status` attend. Renvoie `alive`, `busy`, `pending`, `secondsSinceLastPump`, `unityContext`. |
 | `vroid_create` | Crée un modèle depuis le template VRoid (female/male), comme « Create New Model ». VRoid doit être au menu des modèles ; bloquant jusqu'à ce que le modèle soit prêt ; le modèle n'a pas encore de fichier (utiliser `vroid_save` avec `path`). |
 | `vroid_open` | Ouvre un fichier `.vroid` et attend que le modèle soit prêt. VRoid doit être au menu des modèles ; `path` est un chemin absolu. |
 | `vroid_save` | Sauvegarde le modèle ouvert. Avec `path` : enregistrement sous (crée le fichier). Sans `path` : sauvegarde sur place si le modèle a déjà un fichier. |
@@ -24,6 +25,7 @@ La référence anglaise destinée aux agents (59 outils, toutes les sections/cat
 | `vroid_categories` | Liste les catégories d'une section (ou toutes), avec clé, libellé, section et nombre de groupes. |
 | `vroid_enter` | Sélectionne une section/catégorie par nom et renvoie le groupe + les paramètres enrichis (`label`, chemin stable `section/category/key`). Ne change pas l'onglet VRoid. |
 | `vroid_set_param` | Règle un paramètre par section/catégorie et clé/libellé court ; dispatche vers os, blendshape ou couleur. Accepte `#RRGGBB` ou `r,g,b` pour les couleurs. Équivalent unifié de `vroid_set_bone` / `vroid_set_blendshape` / `vroid_set_color`. |
+| `vroid_set_params` | Applique 1 à 64 changements d'une même catégorie en un appel : cibles, doublons, valeurs finies et setters validés avant tout setter ; valeurs inchangées ignorées ; le model updater VRoid est suspendu le temps des setters (un seul rebuild, `nativeRebuildsSuppressed`). Non atomique : renvoie le préfixe appliqué en cas d'échec. |
 | `vroid_get_params` | Liste les paramètres d'un groupe (curseurs blendshape, os, couleurs) avec leur valeur actuelle. |
 | `vroid_get_item_params` | Liste tous les paramètres réglables des éléments du modèle, y compris les groupes que `vroid_list_groups` ne montre pas : type, indicateur actif, nombre d'éléments éditables, valeurs courantes, plus les paramètres globaux du modèle. `type` filtre par type de groupe (ex. `TransferableGroupType.N00.Level1.Bottoms`). Chaque groupe a aussi `sliders` : les curseurs de forme des vêtements et accessoires (Personnaliser > Paramètres : jupe plus serrée/large/courte/longue, manches, largeur, longueur, capuche…), de 0 à 100, réglables avec `vroid_set_blendshape` et la clé `template:...` renvoyée. |
 | `vroid_set_blendshape` | Règle un curseur de forme (blendshape) d'un groupe. Annulable dans VRoid (Ctrl+Z). Règle aussi un curseur de vêtement ou d'accessoire avec une clé `template:...` de `vroid_get_item_params` (valeurs 0..100) ; renvoie la valeur relue. |
@@ -66,7 +68,9 @@ La référence anglaise destinée aux agents (59 outils, toutes les sections/cat
 | `vroid_framing_set` | Modifie le cadrage d'une catégorie/partie du corps (override local dans `preset_cache/framing_overrides.json`), jamais d'un vêtement individuel : `top`, `bottom`, `half`, `distance`, `yaw` (0 face, 90 profil, 180 dos), `fit`. |
 | `vroid_framing_reset` | Efface les overrides (tous ou une catégorie) et revient aux defaults de `config/framing.json`. |
 | `vroid_camera` | Oriente la vue 3D de VRoid pour regarder le modèle sous un autre angle avant une capture. action : get (état + liste des rotations prédéfinies), angles (x,y en degrés), rotate (dx,dy), zoom (d), pan (x,y), reset (vue initiale), mode (rotation prédéfinie de VRoid), projection (bascule perspective/orthographique), custom (px,py,pz,cx,cy,cz). |
+| `vroid_frame` | Cadre la caméra sur une zone du personnage sous un angle donné, en un appel : `region` = body, face, head, upper, legs, feet ; `angle` = front (défaut), back, left, right, threequarter_left, threequarter_right. Utilise les bounds réels du modèle, remet la vue de face puis attend la fin du mouvement — prêt pour `vroid_screenshot`. |
 | `vroid_remove_item` | Retire un élément du modèle (vêtement, accessoire, chaussures...). group = id de groupe, ou type court pour retirer tous les groupes de ce type (Tops, Bottoms, Onepiece, Socks, Shoes, InnerTop, ArmAccessory, NeckAccessory...). Utile pour partir d'un modèle sans vêtements avant de créer des vignettes. |
+| `vroid_clear_slot` | Vide un emplacement de tenue comme l'entrée Clear de VRoid (Outfit/Tops, Bottoms, Onepiece, InnerTop, Socks, Shoes...) : retire le groupe de la catégorie et renvoie `cleared`, `empty`, `removed`. Annulable. |
 | `vroid_face_preview` | Aperçu d'expression pour une capture (bouche ouverte pour voir les dents, sourire, clin d'œil...) : règle le poids (0..100) des blendshapes du visage dont le nom se termine par name (ex. MTH_A, MTH_O, ALL_Joy, EYE_Close). Sans name : liste les noms (filtre facultatif). Affichage seulement, rien n'est enregistré ; name vide et weight 0 remet tout à zéro. |
 | `vroid_begin_hair_edit` | Passe un matériau de cheveux en édition de texture (bouton Éditer de VRoid) : sa texture devient accessible aux outils de calques. Utile pour une coiffure preset dont la texture n'est pas éditable. |
 

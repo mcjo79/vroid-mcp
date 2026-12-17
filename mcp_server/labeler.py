@@ -216,7 +216,15 @@ def apply(entry, thumbnail_path=None, force=False):
     """Set generated fields unless a human label already owns the entry."""
     if entry.get("labelSource") == "manual":
         return entry
+    shipped = entry.get("labelSource") == "shipped"
+    shipped_label = entry.get("label")
     if entry.get("label") and not force and not thumbnail_path:
         return entry
     entry.update(generate(entry, thumbnail_path))
+    if shipped and shipped_label:
+        # Les données visuelles (couleurs, tags) restent utiles à la recherche, mais le
+        # libellé livré (lisible) ne doit pas être remplacé par un label généré.
+        entry["label"] = shipped_label
+        entry["labelSource"] = "shipped"
+        entry.pop("labelVersion", None)
     return entry

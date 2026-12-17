@@ -30,6 +30,7 @@ identités : le comportement existant est inchangé.
 from __future__ import annotations
 
 import os
+import posixpath
 import re
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple
 
@@ -60,6 +61,18 @@ STEAM_ROOTS = (
 
 def _norm(value: str) -> str:
     return os.path.normpath(os.path.abspath(os.path.expanduser(value)))
+
+
+def _norm_host(value: str) -> str:
+    """Normalise un chemin hôte : POSIX s'il commence par « / », sinon natif.
+
+    Le pont tourne sous Linux : les chemins hôtes y sont POSIX. Les tests et un
+    préfixe monté peuvent toutefois fournir un chemin natif Windows ; on garde
+    alors ``os.path`` pour ne pas casser la découverte de fichiers.
+    """
+    if value.startswith("/"):
+        return posixpath.normpath(os.path.expanduser(value))
+    return _norm(value)
 
 
 def _real(value: str) -> str:
@@ -157,8 +170,11 @@ def parse_drives(value: Optional[str]) -> Dict[str, str]:
         drive, path = item.split("=", 1)
         drive = drive.strip().rstrip(":").upper()
         path = path.strip()
-        if _DRIVE.match(drive) and drive not in ("C", "Z") and os.path.isabs(path):
-            out[drive] = _norm(path)
+        if _DRIVE.match(drive) and drive not in ("C", "Z"):
+            if path.startswith("/"):
+                out[drive] = _norm_host(path)
+            elif os.path.isabs(path):
+                out[drive] = _norm(path)
     return out
 
 
@@ -176,7 +192,7 @@ class ProtonPaths:
         for drive, path in (drives or {}).items():
             drive = str(drive).strip().rstrip(":").upper()
             if _DRIVE.match(drive) and drive not in ("C", self.z_drive) and path:
-                self.drives[drive] = _norm(path)
+                self.drives[drive] = _norm_host(path)
         self.prefix = _real(prefix) if prefix else None
         self.drive_c = os.path.join(self.prefix, "drive_c") if self.prefix else None
         self.enabled = bool(self.prefix and self.drive_c and os.path.isdir(self.drive_c))
@@ -212,20 +228,27 @@ class ProtonPaths:
             return path
         original = path
         path = os.path.expanduser(path)
-        if _WIN_ABS.match(path) or path.startswith("\\\\"):
-            return path.replace("/", "\\")
-        if not os.path.isabs(path):
-            return original
-        path = os.path.normpath(path)
+        # La sémantique suit le style du chemin : POSIX pour l'hôte Linux, natif
+        # pour un chemin Windows (tests, préfixe natif). Un chemin hôte situé
+        # sous une racine connue est converti même s'il ressemble à un chemin Wine.
+        pp = posixpath if path.startswith("/") else os.path
         roots: List[Tuple[str, str]] = [("C", self.drive_c)]
         roots.extend((d, r) for d, r in sorted(self.drives.items()))
-        for drive, root in roots:
-            if path == root:
-                return drive + ":\\"
-            if path.startswith(root + os.sep):
-                rel = os.path.relpath(path, root)
-                return drive + ":\\" + rel.replace(os.sep, "\\")
-        return self.z_drive + ":\\" + path.lstrip("/").replace("/", "\\")
+        if pp.isabs(path):
+            norm = pp.normpath(path)
+            for drive, root in roots:
+                if not root:
+                    continue
+                if norm == root:
+                    return drive + ":\\"
+                if norm.startswith(root + pp.sep):
+                    rel = pp.relpath(norm, root)
+                    return drive + ":\\" + rel.replace(pp.sep, "\\")
+            if not _WIN_ABS.match(path) and not path.startswith("\\\\"):
+                return self.z_drive + ":\\" + norm.lstrip("/").replace("/", "\\")
+        if _WIN_ABS.match(path) or path.startswith("\\\\"):
+            return path.replace("/", "\\")
+        return original
 
     def to_host(self, path: Any) -> Any:
         """Chemin Windows -> chemin hôte Linux."""
@@ -240,10 +263,12 @@ class ProtonPaths:
         if drive == self.z_drive:
             return "/" + rest if rest else "/"
         if drive == "C" and self.drive_c:
-            return os.path.join(self.drive_c, rest) if rest else self.drive_c
+            parts = [p for p in rest.split("/") if p]
+            return os.path.join(self.drive_c, *parts) if parts else self.drive_c
         root = self.drives.get(drive)
         if root:
-            return os.path.join(root, rest) if rest else root
+            parts = [p for p in rest.split("/") if p]
+            return os.path.join(root, *parts) if parts else root
         # Lecteur inconnu (autre disque Windows non declaré) : on ne devine pas.
         return path
 

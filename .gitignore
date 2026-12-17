@@ -25,3 +25,6 @@ installer/vendor/
 
 # Artefacts de session DSH
 .dsh/
+
+# Atelier local (expériences, clones, caches) — jamais versionné
+work/

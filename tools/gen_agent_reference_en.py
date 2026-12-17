@@ -241,8 +241,16 @@ def hair_tools_section() -> list[str]:
         "| Procedural length / strand count | `vroid_set_procedural_hair(transferable=..., group=..., length=..., hair_count=...)` |",
         "| Lengthen/shorten drawn strands | `vroid_scale_brush_hair(transferable=..., group=..., factor=...)` |",
         "| Duplicate drawn strands | `vroid_clone_brush_hair(transferable=..., group=..., dx,dy,dz)` |",
+        "| Read one strand's control points | `vroid_get_hair_strand_points(transferable=..., group=..., strand=...)` |",
+        "| Move one control point | `vroid_move_hair_strand_point(..., index=..., x,y,z, nx,ny,nz?, u,v?)` |",
+        "| Duplicate one strand | `vroid_duplicate_hair_strand(..., strand=..., dx,dy,dz?)` |",
+        "| Assign a shared hair material | `vroid_set_hair_material(transferable=..., group=..., strand=..., material=...)` |",
+        "| Hair bone groups / physics | `vroid_list_hair_bones`, `vroid_set_hair_bone(group=..., bone_count=..., stiffness=..., ...)` |",
         "| Hair material colors | `vroid_list_hair_materials`, `vroid_set_hair_color(material=..., key=..., r,g,b)` |",
         "| Make a preset texture editable | `vroid_begin_hair_edit(material=...)`, then `vroid_list_layers` / `vroid_recolor_layer` |",
+        "",
+        "Brush groups return `strandIds`; pass one as `strand`. Points are in the model's local space. Hair bone "
+        "groups are listed per transferable and can be adjusted without opening VRoid's hair bone tab.",
         "",
         "Hair colors are not in `vroid_get_params`. Preset hair tint is often the `base:<id>` key; "
         "if the hairstyle paints its color into the texture, recolor the layer in `colorize` mode instead. "
@@ -569,7 +577,7 @@ vroid_face_preview(name='', weight=0)      # reset
 python tools/gen_agent_reference_en.py
 ```""",
         "",
-        f"_Generated {datetime.date.today().isoformat()} from VRoid MCP Bridge 0.15.0._",
+        f"_Generated {datetime.date.today().isoformat()} from VRoid MCP Bridge 0.17.0._",
         "",
     ]
 
@@ -578,7 +586,7 @@ def main() -> None:
     lines: list[str] = [
         "# VRoid MCP Bridge — Agent Reference (English)",
         "",
-        "Version 0.15.0 · generated from the live MCP tool registry and a model-open N00 session.",
+        "Version 0.17.0 · generated from the live MCP tool registry and a model-open N00 session.",
         "",
         "Audience: an AI agent using the **`vroid`** MCP server through DeepSeek Harness (or any MCP client). "
         "It assumes no access to the VRoid Studio or VRoid MCP source code. The server, plugin, Python runtime "

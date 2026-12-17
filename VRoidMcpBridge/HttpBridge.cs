@@ -92,9 +92,18 @@ public class HttpBridge
                     float F(string name, float def = float.NaN)
                     {
                         var n = body?[name];
-                        if (n != null) return n.GetValue<float>();
+                        if (n != null)
+                        {
+                            var v = n.GetValue<float>();
+                            if (!float.IsFinite(v)) throw new ArgumentException($"parameter {name} must be a finite number");
+                            return v;
+                        }
                         if (request.Query.TryGetValue(name, out var s))
-                            return float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+                        {
+                            var v = float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+                            if (!float.IsFinite(v)) throw new ArgumentException($"parameter {name} must be a finite number");
+                            return v;
+                        }
                         if (float.IsNaN(def)) throw new ArgumentException($"missing parameter: {name}");
                         return def;
                     }
@@ -134,6 +143,9 @@ public class HttpBridge
                         "/set_blendshape" => await MainThread.Run(() => VRoidApi.SetBlendShape(Q("group"), Q("key"), F("value"))),
                         "/set_bone" => await MainThread.Run(() => VRoidApi.SetBone(Q("group"), Q("key"), F("value"))),
                         "/set_color" => await MainThread.Run(() => VRoidApi.SetColor(Q("group"), Q("key"), F("r"), F("g"), F("b"), F("a", 1f))),
+                        "/set_many" => await MainThread.Run(() => VRoidApi.SetMany(Q("group"),
+                            (body?["changes"] as System.Text.Json.Nodes.JsonArray)
+                            ?? throw new ArgumentException("missing parameter: changes (array)"))),
                         "/layers" => await MainThread.Run(() => Textures.Layers(Q("group"))),
                         "/export_layer" => await MainThread.Run(() => Textures.Export(Q("transferable"), Q("image"), Q("node"), Q("path"))),
                         "/import_layer" => await MainThread.Run(() => Textures.Import(Q("transferable"), Q("image"), Q("node"), Q("path"),

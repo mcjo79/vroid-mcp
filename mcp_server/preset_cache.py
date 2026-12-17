@@ -56,8 +56,8 @@ SCHEMA = {
             },
             "icon": "chemin relatif de l'icône native de VRoid (presets intégrés) ou null",
             "iconKind / iconAt": "icône native et date de récupération",
-            "label": "libellé lisible (généré au scan/build, ou manuel)",
-            "labelSource": "generated | manual",
+            "label": "libellé lisible (livré avec le serveur, généré au scan/build, ou manuel)",
+            "labelSource": "shipped | generated | manual",
             "labelGeneratedAt / labelVersion": "date et version du générateur de label",
             "generated": {
                 "version": 1,
@@ -110,6 +110,24 @@ CUSTOM_EQUIV = {
 FRAMING_PATH = os.environ.get("VROID_FRAMING_CONFIG") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "framing.json")
 FRAMING_OVERRIDES = os.environ.get("VROID_FRAMING_OVERRIDES") or os.path.join(ROOT, "framing_overrides.json")
+
+# Libellés lisibles livrés avec le serveur (presets intégrés). Source : vroid-studio-mcp (MIT),
+# voir config/preset_labels_en.json et THIRD_PARTY_NOTICES.md. Un label manuel les remplace.
+SHIPPED_LABELS_PATH = os.environ.get("VROID_PRESET_LABELS") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "preset_labels_en.json")
+_SHIPPED = None
+
+
+def shipped_labels():
+    """{resource: libellé} livré dans config/preset_labels_en.json (vide si absent)."""
+    global _SHIPPED
+    if _SHIPPED is None:
+        try:
+            with open(SHIPPED_LABELS_PATH, encoding="utf-8") as fh:
+                _SHIPPED = json.load(fh).get("labels") or {}
+        except (OSError, ValueError):
+            _SHIPPED = {}
+    return _SHIPPED
 
 
 def _default_framing_entry(key):
@@ -425,9 +443,19 @@ def scan(presets, customs=None, unity_version=None, session=None, customs_known=
             if e.get("kind", "preset") == "preset":
                 e["category"], e["number"] = category_of(key)
                 e["slot"] = slot_of(key)
-            # Structural label immediately; when a thumbnail already exists, upgrade the
-            # label with visual metadata (colors/brightness/pattern) during the same sync.
-            if e.get("labelSource") != "manual":
+            # Libellé livré (lisible, ex. « White High Collar Top ») prioritaire sur le label
+            # généré ; un label manuel reste au-dessus. Sinon label structurel immédiat, puis
+            # enrichissement visuel quand une vignette existe.
+            if e.get("labelSource") == "manual":
+                pass
+            elif e.get("kind", "preset") == "preset" and key in shipped_labels():
+                nice = shipped_labels()[key]
+                if e.get("label") != nice or e.get("labelSource") != "shipped":
+                    e["label"] = nice
+                    e["labelSource"] = "shipped"
+                    e["labelGeneratedAt"] = now()
+                e.pop("labelVersion", None)
+            else:
                 thumb = e.get("thumbnail")
                 thumb_path = os.path.join(ROOT, thumb) if thumb else None
                 has_visual = bool((e.get("generated") or {}).get("visual"))

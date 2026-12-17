@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>VRoid MCP Bridge — Create VRoid characters in batches</title>
-  <meta name="description" content="Create VRoid character variants in batches with Claude: drive VRoid Studio, change presets, textures and colors, and export VRM without clicking. 53 MCP tools, undoable, installed in minutes.">
+  <meta name="description" content="Create VRoid character variants in batches with Claude: drive VRoid Studio, change presets, textures and colors, and export VRM without clicking. 63 MCP tools, undoable, installed in minutes.">
   <meta name="author" content="mcjo79">
   <link rel="canonical" href="https://mcjo79.github.io/vroid-mcp/">
   <link rel="alternate" hreflang="en" href="https://mcjo79.github.io/vroid-mcp/">
@@ -19,7 +19,7 @@
   <meta property="og:locale:alternate" content="fr_FR">
   <meta property="og:site_name" content="VRoid MCP Bridge">
   <meta property="og:title" content="VRoid MCP Bridge — Create VRoid characters in batches">
-  <meta property="og:description" content="Create VRoid character variants in batches with Claude. Presets, textures, colors and native VRM export — 53 MCP tools, undoable.">
+  <meta property="og:description" content="Create VRoid character variants in batches with Claude. Presets, textures, colors and native VRM export — 63 MCP tools, undoable.">
   <meta property="og:url" content="https://mcjo79.github.io/vroid-mcp/">
   <meta property="og:image" content="https://mcjo79.github.io/vroid-mcp/assets/img/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
   <meta property="og:image:alt" content="VRoid MCP Bridge: a young Japanese businesswoman with purple hair and a dark green suit, created with the MCP bridge.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="VRoid MCP Bridge — Create VRoid characters in batches">
-  <meta name="twitter:description" content="Create VRoid character variants in batches with Claude. 53 MCP tools, native VRM export, undoable edits.">
+  <meta name="twitter:description" content="Create VRoid character variants in batches with Claude. 63 MCP tools, native VRM export, undoable edits.">
   <meta name="twitter:image" content="https://mcjo79.github.io/vroid-mcp/assets/img/og-image.jpg">
 
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -61,11 +61,11 @@
     "@type": "SoftwareApplication",
     "name": "VRoid MCP Bridge",
     "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Windows",
+    "operatingSystem": "Windows, Linux",
     "description": "Local MCP bridge to read and edit the model open in VRoid Studio from an AI.",
     "url": "https://mcjo79.github.io/vroid-mcp/",
     "codeRepository": "https://github.com/mcjo79/vroid-mcp",
-    "softwareVersion": "0.15.0",
+    "softwareVersion": "0.17.0",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
     "license": "https://github.com/mcjo79/vroid-mcp"
   }
@@ -128,7 +128,7 @@
           <p class="lede">Build, dress, texture and export VRoid character variants from Claude — without clicking through the editor. Undoable, scriptable, and installed in minutes. Works with Claude Code, Claude Desktop, or any MCP client; no protocol knowledge required.</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="#batch">See a batch example</a>
-            <a class="btn btn-secondary" href="#prerequisites">Download v0.15.0</a>
+            <a class="btn btn-secondary" href="#prerequisites">Download v0.17.0</a>
           </div>
           <ul class="hero-meta" aria-label="Compatibility">
             <li><span class="status-dot"></span>BepInEx 6 · IL2CPP</li>
@@ -151,7 +151,7 @@
 
       <div class="container">
         <dl class="stats" data-reveal>
-          <div><dt>MCP tools</dt><dd>59</dd></div>
+          <div><dt>MCP tools</dt><dd>63</dd></div>
           <div><dt>VRoid presets</dt><dd>1,750</dd></div>
           <div><dt>Categories</dt><dd>50</dd></div>
           <div><dt>Server dependencies</dt><dd>0</dd></div>
@@ -436,7 +436,7 @@
   <div class="container">
     <header class="section-head" data-reveal>
       <p class="eyebrow"><span class="eyebrow-num">06</span>Tools</p>
-      <h2>59 tools.</h2>
+      <h2>63 tools.</h2>
       <p class="lede">Tool names and arguments are English; this index is generated from the live MCP registry.</p>
     </header>
     <div class="tools-toolbar" data-reveal>
@@ -444,14 +444,15 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="toolSearch" type="search" placeholder="Filter: texture, hair, preset, VRM…" autocomplete="off">
       </label>
-      <p class="tools-count" id="toolsCount" aria-live="polite">59 tools</p>
+      <p class="tools-count" id="toolsCount" aria-live="polite">63 tools</p>
     </div>
     <div class="tools" id="tools" data-reveal>
       <details class="tool-group" open>
-        <summary><span>Start</span><span class="tool-badge">2</span></summary>
+        <summary><span>Start</span><span class="tool-badge">3</span></summary>
         <table><thead><tr><th scope="col">Tool</th><th scope="col">Purpose</th></tr></thead><tbody>
           <tr data-tool="vroid_help Show the built-in manual. Topics: overview, tools, lifecycle, export, framing, thumbnails, colors,"><td><code>vroid_help</code></td><td>Show the built-in manual. Topics: overview, tools, lifecycle, export, framing, thumbnails, colors, outfit, sessions, errors, languages, batch. lang=e…</td></tr>
           <tr data-tool="vroid_status Report whether VRoid Studio responds, whether a model is open, its current"><td><code>vroid_status</code></td><td>Report whether VRoid Studio responds, whether a model is open, its current file, whether it has unsaved changes (dirty) and whether the editor is rea…</td></tr>
+          <tr data-tool="vroid_probe Probe the bridge without going through VRoid&#x27;s main-thread queue: it answers even while a long operation is"><td><code>vroid_probe</code></td><td>Probe the bridge without going through VRoid&#x27;s main-thread queue: it answers even while a long operation is running (VRM export, batch, loading)…</td></tr>
         </tbody></table>
       </details>
       <details class="tool-group">
@@ -486,7 +487,7 @@
         </tbody></table>
       </details>
       <details class="tool-group">
-        <summary><span>Inspect &amp; edit</span><span class="tool-badge">9</span></summary>
+        <summary><span>Inspect &amp; edit</span><span class="tool-badge">11</span></summary>
         <table><thead><tr><th scope="col">Tool</th><th scope="col">Purpose</th></tr></thead><tbody>
           <tr data-tool="vroid_list_groups List the editable groups of the open model (face, eyes, hair, body,"><td><code>vroid_list_groups</code></td><td>List the editable groups of the open model (face, eyes, hair, body, outfits...). Each group has an id to pass to the other tools.</td></tr>
           <tr data-tool="vroid_sections List editable sections and their categories (Face, Hairstyle, Body, Outfit, Accessories, Look),"><td><code>vroid_sections</code></td><td>List editable sections and their categories (Face, Hairstyle, Body, Outfit, Accessories, Look), with group counts. High-level companion to vroid_list…</td></tr>
@@ -498,6 +499,7 @@
           <tr data-tool="vroid_set_blendshape Set a shape slider (blendshape) of a group. Undoable in VRoid (Ctrl+Z)."><td><code>vroid_set_blendshape</code></td><td>Set a shape slider (blendshape) of a group. Undoable in VRoid (Ctrl+Z).</td></tr>
           <tr data-tool="vroid_set_bone Set a bone transform parameter (body proportions, size...)."><td><code>vroid_set_bone</code></td><td>Set a bone transform parameter (body proportions, size...).</td></tr>
           <tr data-tool="vroid_set_color Set a color (components 0..1). Undoable in VRoid."><td><code>vroid_set_color</code></td><td>Set a color (components 0..1). Undoable in VRoid.</td></tr>
+          <tr data-tool="vroid_set_params Apply 1 to 64 parameter changes in one category at once (grouped update). Every target, duplicate"><td><code>vroid_set_params</code></td><td>Apply 1 to 64 parameter changes in one category at once (grouped update). Every target, duplicate, finite value and setter is checked before any…</td></tr>
         </tbody></table>
       </details>
       <details class="tool-group">
@@ -511,7 +513,7 @@
         </tbody></table>
       </details>
       <details class="tool-group">
-        <summary><span>Hair</span><span class="tool-badge">7</span></summary>
+        <summary><span>Hair</span><span class="tool-badge">13</span></summary>
         <table><thead><tr><th scope="col">Tool</th><th scope="col">Purpose</th></tr></thead><tbody>
           <tr data-tool="vroid_list_hair_materials List hair materials (hair color is not exposed by vroid_get_params): id, name,"><td><code>vroid_list_hair_materials</code></td><td>List hair materials (hair color is not exposed by vroid_get_params): id, name, adjustable colors (key + value) and textures with their layers (transf…</td></tr>
           <tr data-tool="vroid_set_hair_color Set a color of a hair material (components 0..1). Undoable. &#x27;base:&lt;id&gt;&#x27; keys"><td><code>vroid_set_hair_color</code></td><td>Set a color of a hair material (components 0..1). Undoable. 'base:&lt;id&gt;' keys are the overlay hair tint of a preset: change that key to recolor a pres…</td></tr>
@@ -520,6 +522,12 @@
           <tr data-tool="vroid_scale_brush_hair Lengthen (factor &gt; 1) or shorten (factor &lt; 1) all strands of"><td><code>vroid_scale_brush_hair</code></td><td>Lengthen (factor &gt; 1) or shorten (factor &lt; 1) all strands of a brush hair group from their root. Undoable (one step per point).</td></tr>
           <tr data-tool="vroid_clone_brush_hair Duplicate a group of brush strands and offset the copy (in meters,"><td><code>vroid_clone_brush_hair</code></td><td>Duplicate a group of brush strands and offset the copy (in meters, model space) to add strands.</td></tr>
           <tr data-tool="vroid_begin_hair_edit Switch a hair material to texture editing (VRoid&#x27;s Edit button): its texture"><td><code>vroid_begin_hair_edit</code></td><td>Switch a hair material to texture editing (VRoid's Edit button): its texture becomes available to the layer tools. Useful for a preset hairstyle whos…</td></tr>
+          <tr data-tool="vroid_get_hair_strand_points List the control points of one hand-drawn (brush) hair strand. Each point has index, point"><td><code>vroid_get_hair_strand_points</code></td><td>List the control points of one hand-drawn (brush) hair strand. Each point has index, point (x,y,z), normal (nx,ny,nz) and uv (u,v). Brush groups…</td></tr>
+          <tr data-tool="vroid_move_hair_strand_point Move one control point of a hand-drawn hair strand in local space (x,y,z). Optional"><td><code>vroid_move_hair_strand_point</code></td><td>Move one control point of a hand-drawn hair strand in local space (x,y,z). Optional nx,ny,nz and u,v update the normal and UV; omitted values are…</td></tr>
+          <tr data-tool="vroid_duplicate_hair_strand Duplicate one hand-drawn hair strand inside its group to add layering, optionally"><td><code>vroid_duplicate_hair_strand</code></td><td>Duplicate one hand-drawn hair strand inside its group to add layering, optionally offsetting the copy in metres (dx,dy,dz). Undoable.</td></tr>
+          <tr data-tool="vroid_set_hair_material Assign a shared hair material to a brush hair group or to one strand. Get material ids from"><td><code>vroid_set_hair_material</code></td><td>Assign a shared hair material to a brush hair group or to one strand. Get material ids from vroid_list_hair_materials. Undoable; the material is…</td></tr>
+          <tr data-tool="vroid_list_hair_bones List hair physics bone groups: transferable, group, name, bone count, spring root rate"><td><code>vroid_list_hair_bones</code></td><td>List hair physics bone groups: transferable, group, name, bone count, spring root rate, stiffness, gravity and collider radius. Optional…</td></tr>
+          <tr data-tool="vroid_set_hair_bone Set parameters of a hair bone group (bone count 1..20, spring root rate, stiffness, gravity"><td><code>vroid_set_hair_bone</code></td><td>Set parameters of a hair bone group (bone count 1..20, spring root rate, stiffness, gravity, collider radius 0..1). Omitted values are kept.…</td></tr>
         </tbody></table>
       </details>
       <details class="tool-group">
@@ -531,7 +539,7 @@
         </tbody></table>
       </details>
       <details class="tool-group">
-        <summary><span>Presets &amp; cache</span><span class="tool-badge">11</span></summary>
+        <summary><span>Presets &amp; cache</span><span class="tool-badge">12</span></summary>
         <table><thead><tr><th scope="col">Tool</th><th scope="col">Purpose</th></tr></thead><tbody>
           <tr data-tool="vroid_list_presets List VRoid presets (hairstyles, faces, outfits, bodies...). filter searches the resource path"><td><code>vroid_list_presets</code></td><td>List VRoid presets (hairstyles, faces, outfits, bodies...). filter searches the resource path (e.g. 'Hair', 'Tops', 'Bottoms', 'Onepiece', 'Shoes', '…</td></tr>
           <tr data-tool="vroid_apply_preset Apply a preset (replaces the item in the same category, like clicking"><td><code>vroid_apply_preset</code></td><td>Apply a preset (replaces the item in the same category, like clicking its thumbnail). Undoable. Whole-set presets can replace several slots: verify w…</td></tr>
@@ -544,15 +552,17 @@
           <tr data-tool="vroid_preset_thumbnail Return the thumbnail of a preset or custom item (image) to judge"><td><code>vroid_preset_thumbnail</code></td><td>Return the thumbnail of a preset or custom item (image) to judge it without applying it: situation capture if available, otherwise VRoid's native ico…</td></tr>
           <tr data-tool="vroid_preset_cache_sync Scan what VRoid currently exposes: built-in presets AND custom items (with the"><td><code>vroid_preset_cache_sync</code></td><td>Scan what VRoid currently exposes: built-in presets AND custom items (with the name given in VRoid). Reports new, changed (renamed custom item or new…</td></tr>
           <tr data-tool="vroid_preset_cache_build Create situation thumbnails for a category (presets, or Custom/&lt;slot&gt; for custom items)."><td><code>vroid_preset_cache_build</code></td><td>Create situation thumbnails for a category (presets, or Custom/&lt;slot&gt; for custom items). Removes ALL clothes, accessories, underwear (including defau…</td></tr>
+          <tr data-tool="vroid_clear_slot Clear an outfit slot like VRoid&#x27;s Clear entry: removes the item applied in that category (Outfit/Tops"><td><code>vroid_clear_slot</code></td><td>Clear an outfit slot like VRoid&#x27;s Clear entry: removes the item applied in that category (Outfit/Tops, Bottoms, Onepiece, InnerTop, Socks…</td></tr>
         </tbody></table>
       </details>
       <details class="tool-group">
-        <summary><span>Body &amp; camera</span><span class="tool-badge">4</span></summary>
+        <summary><span>Body &amp; camera</span><span class="tool-badge">5</span></summary>
         <table><thead><tr><th scope="col">Tool</th><th scope="col">Purpose</th></tr></thead><tbody>
           <tr data-tool="vroid_measure Measure the current model height in cm (same as VRoid&#x27;s size label)"><td><code>vroid_measure</code></td><td>Measure the current model height in cm (same as VRoid's size label) and its bounds.</td></tr>
           <tr data-tool="vroid_set_body_size Set the height (cm) directly through the gender silhouette slider (FigureHeight/FigureSlender, proportions"><td><code>vroid_set_body_size</code></td><td>Set the height (cm) directly through the gender silhouette slider (FigureHeight/FigureSlender, proportions preserved), and optionally weight (kg), co…</td></tr>
           <tr data-tool="vroid_camera Aim the VRoid 3D view at the model from another angle before"><td><code>vroid_camera</code></td><td>Aim the VRoid 3D view at the model from another angle before a capture. action: get (state + preset rotations), angles (x,y in degrees), rotate (dx,d…</td></tr>
           <tr data-tool="vroid_face_preview Expression preview for a capture (open mouth to show teeth, smile, wink...):"><td><code>vroid_face_preview</code></td><td>Expression preview for a capture (open mouth to show teeth, smile, wink...): set the weight (0..100) of face blendshapes whose name ends with name (e…</td></tr>
+          <tr data-tool="vroid_frame Frame the camera on one region of the character at a given angle in a single call: region = body, face"><td><code>vroid_frame</code></td><td>Frame the camera on one region of the character at a given angle in a single call: region = body, face, head, upper, legs or feet; angle = front…</td></tr>
         </tbody></table>
       </details>
     </div>
@@ -567,7 +577,7 @@
       <p class="lede">Clear boundaries: shipped tools, work in progress, and research that is not available yet.</p>
     </header>
     <div class="features">
-<article class="feature" data-reveal><span class="feature-icon" aria-hidden="true">●</span><p class="eyebrow">Now · Shipped</p><p>53 MCP tools, native VRM export, batch operations, a four-language Windows installer with Python 3.12/NumPy/Pillow, DeepSeek Harness support, VRoid 2.16 first-load handling and preset-cache protection.</p></article>
+<article class="feature" data-reveal><span class="feature-icon" aria-hidden="true">●</span><p class="eyebrow">Now · Shipped</p><p>63 MCP tools, native VRM export, batch operations, clothing and accessory shape sliders, fine hair authoring, a four-language Windows installer with Python 3.12/NumPy/Pillow, Linux/Steam Proton support, DeepSeek Harness support, VRoid 2.16 first-load handling and preset-cache protection.</p></article>
 <article class="feature" data-reveal><span class="feature-icon" aria-hidden="true">◐</span><p class="eyebrow">Next · In progress</p><p>Clothing texture recipes, batch presets, more examples and documentation.</p></article>
 <article class="feature" data-reveal><span class="feature-icon" aria-hidden="true">○</span><p class="eyebrow">Research · Not shipped</p><p>ComfyUI texture workflows, a specialized LoRA, and community evaluation. Collaboration welcome — no promises yet.</p></article>
     </div>
@@ -579,7 +589,7 @@
         <header class="section-head" data-reveal>
           <p class="eyebrow"><span class="eyebrow-num">08</span>Install</p>
           <h2>Three steps, one installer.</h2>
-          <p class="lede">Windows and VRoid Studio 2.16. Nothing else to install: the NSIS setup installs BepInEx 6 and bundles Python 3.12, NumPy, Pillow, the plugin and the MCP server.</p>
+          <p class="lede">Windows 10/11, or Linux with Steam Proton, and VRoid Studio 2.16. On Windows nothing else to install: the NSIS setup installs BepInEx 6 and bundles Python 3.12, NumPy, Pillow, the plugin and the MCP server. On Linux, extract the Linux archive and run <code>install-linux.sh</code>.</p>
         </header>
 
         <div class="install-grid">
@@ -601,12 +611,12 @@
           <aside class="req-card" data-reveal>
             <h3 id="prerequisites">Requirements</h3>
             <ul class="check-list">
-              <li>Windows 10 / 11</li>
+              <li>Windows 10 / 11, or Linux with Steam Proton</li>
               <li>VRoid Studio 2.16 (Steam)</li>
               <li>No Python needed — 3.12, NumPy and Pillow are included</li>
               <li>BepInEx 6, installed by the setup</li>
             </ul>
-            <p class="req-note"><strong>New in 0.12:</strong> one Windows installer, a bundled Python 3.12 runtime with NumPy/Pillow, DeepSeek Harness in every profile, and VRoid Studio 2.16 support. The first launch after BepInEx takes one to two extra minutes (interop generation).</p>
+            <p class="req-note"><strong>New in 0.15:</strong> fine hair authoring (strand control points, hair bones, shared materials), Linux / Steam Proton support, and clothing or accessory shape sliders. The first launch after BepInEx takes one to two extra minutes (interop generation).</p>
             <a class="btn btn-primary btn-block" href="https://github.com/mcjo79/vroid-mcp/releases/latest" target="_blank" rel="noopener">Download the latest release</a>
           </aside>
         </div>
@@ -625,7 +635,7 @@
           </details>
           <details class="info-block">
             <summary>Agent reference (English)</summary>
-            <p>For an AI agent using this server through DeepSeek Harness or another MCP client, the complete English reference — 59 tools, every category and parameter, physical sliders and expression limits — is <a href="https://github.com/mcjo79/vroid-mcp/blob/main/docs/AGENT_REFERENCE_EN.md">docs/AGENT_REFERENCE_EN.md</a>. It is also exposed on demand as MCP resources under <code>vroid://agent/</code>.</p>
+            <p>For an AI agent using this server through DeepSeek Harness or another MCP client, the complete English reference — 63 tools, every category and parameter, physical sliders and expression limits — is <a href="https://github.com/mcjo79/vroid-mcp/blob/main/docs/AGENT_REFERENCE_EN.md">docs/AGENT_REFERENCE_EN.md</a>. It is also exposed on demand as MCP resources under <code>vroid://agent/</code>.</p>
           </details>
           <details class="info-block">
             <summary>Why a BepInEx plugin?</summary>
@@ -634,6 +644,10 @@
           <details class="info-block">
             <summary>Security and privacy</summary>
             <p>The HTTP server only listens on <code>127.0.0.1:7811</code>. No data is sent over the network. The MCP server runs over stdio with its bundled Python 3.12, NumPy and Pillow: no packages are downloaded. All changes can be undone in VRoid.</p>
+          </details>
+          <details class="info-block">
+            <summary>Does it work on Linux?</summary>
+            <p>Yes, through Steam Proton: VRoid and the BepInEx plugin run inside the Proton prefix, while the MCP server and your assistant stay native. Extract <code>VRoidMcp-Linux-v&lt;version&gt;.tar.gz</code>, run <code>./install-linux.sh</code>, then add <code>WINEDLLOVERRIDES="winhttp=n,b" %command%</code> to VRoid's Steam launch options. Details: <a href="https://github.com/mcjo79/vroid-mcp/blob/main/docs/PROTON.md">docs/PROTON.md</a>.</p>
           </details>
         </div>
       </div>
@@ -670,8 +684,8 @@
           <table>
             <tbody>
               <tr><th scope="row">VRoid Studio</th><td>2.16.0</td><th scope="row">Unity</th><td>6000.0.62f1</td></tr>
-              <tr><th scope="row">BepInEx</th><td>6.0.0-be.791 (IL2CPP)</td><th scope="row">Plugin</th><td>0.15.0</td></tr>
-              <tr><th scope="row">MCP server</th><td>Python 3.12 embedded, NumPy/Pillow</td><th scope="row">System</th><td>Windows 10 / 11</td></tr>
+              <tr><th scope="row">BepInEx</th><td>6.0.0-be.791 (IL2CPP)</td><th scope="row">Plugin</th><td>0.17.0</td></tr>
+              <tr><th scope="row">MCP server</th><td>Python 3.12 embedded, NumPy/Pillow</td><th scope="row">System</th><td>Windows 10/11 · Linux (Steam Proton)</td></tr>
             </tbody>
           </table>
         </div>
@@ -727,7 +741,7 @@
           <p>Download the release, run the installer, restart Claude (or any MCP client).</p>
         </div>
         <div class="cta-band-actions">
-          <a class="btn btn-primary" href="https://github.com/mcjo79/vroid-mcp/releases/latest" target="_blank" rel="noopener">Download v0.15.0</a>
+          <a class="btn btn-primary" href="https://github.com/mcjo79/vroid-mcp/releases/latest" target="_blank" rel="noopener">Download v0.17.0</a>
           <a class="btn btn-secondary" href="https://github.com/mcjo79/vroid-mcp" target="_blank" rel="noopener">View the code</a>
         </div>
       </div>
@@ -766,7 +780,7 @@
       </nav>
       <div class="footer-col">
         <h3>Status</h3>
-        <p class="footer-status"><span class="status-dot"></span>v0.15.0 · public</p>
+        <p class="footer-status"><span class="status-dot"></span>v0.17.0 · public</p>
         <p>Site last updated: October 2026.</p>
       </div>
     </div>

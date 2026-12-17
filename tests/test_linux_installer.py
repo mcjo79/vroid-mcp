@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "installer"))
@@ -142,7 +142,10 @@ class BepInExTests(unittest.TestCase):
 
 class RegistrationEnvTests(unittest.TestCase):
     def test_env_args(self):
-        args = il._env_args(Path("/prefix"), Path("/mcp"))
+        # L'installeur ne tourne que sous Linux : les chemins enregistrés sont
+        # POSIX. PurePosixPath garde ce contrat même quand la suite tourne sous
+        # Windows (Path("/prefix") y devient "\\prefix").
+        args = il._env_args(PurePosixPath("/prefix"), PurePosixPath("/mcp"))
         self.assertIn("--env=VROID_PROTON_PREFIX=/prefix", args)
         self.assertIn("--env=VROID_PRESET_CACHE=/mcp/preset_cache", args)
 

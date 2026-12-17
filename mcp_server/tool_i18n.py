@@ -23,6 +23,10 @@ EN_TOOL_DESCRIPTIONS = {
                   "outfit, sessions, errors, languages, batch. lang=en|fr|ja. Call this first when unsure.",
     "vroid_status": "Report whether VRoid Studio responds, whether a model is open, its current file, whether it "
                     "has unsaved changes (dirty) and whether the editor is ready.",
+    "vroid_probe": "Probe the bridge without going through VRoid's main-thread queue: it answers even while a long "
+                   "operation is running (VRM export, batch, loading) when vroid_status waits. Returns alive, busy, "
+                   "pending, secondsSinceLastPump and unityContext. Use it to tell whether VRoid is still working "
+                   "or no longer responds.",
     "vroid_create": "Create a new model from the VRoid template (female or male), like the Create New Model dialog. "
                     "VRoid must be at the model-select screen (no model open). Blocks until the model is ready. "
                     "The new model has no file yet: use vroid_save with path to save it.",
@@ -59,6 +63,16 @@ EN_TOOL_DESCRIPTIONS = {
     "vroid_set_param": "Set a parameter by section/category and key or short label; dispatches to bone, blendshape "
                        "or color. Accepts numbers, #RRGGBB or r,g,b for colors. Unified counterpart of "
                        "vroid_set_bone / vroid_set_blendshape / vroid_set_color.",
+    "vroid_set_params": "Apply 1 to 64 parameter changes in one category at once (grouped update). Every target, "
+                        "duplicate, finite value and setter is checked before any setter runs; changes already equal "
+                        "to the current value are skipped. VRoid's model updater is held while the setters run, so the "
+                        "whole batch costs one rebuild instead of one per change (nativeRebuildsSuppressed). Not "
+                        "atomic: on failure the applied prefix is returned and the failing change may have applied "
+                        "- inspect before retrying. Use it instead of a vroid_batch of vroid_set_param calls when "
+                        "changing many sliders of the same category.",
+    "vroid_clear_slot": "Clear an outfit slot like VRoid's Clear entry: removes the item applied in that category "
+                        "(Outfit/Tops, Bottoms, Onepiece, InnerTop, Socks, Shoes...). section + category as "
+                        "vroid_categories names them. Undoable (Ctrl+Z). Returns {cleared, empty, removed}.",
     "vroid_get_params": "List the parameters of a group (blendshape sliders, bones, colors) with their current values.",
     "vroid_get_item_params": "List every adjustable parameter of the model's items, including the shape sliders VRoid shows under Customize > Parameters for clothing and accessories (skirt tighter/wider/shorter/longer, sleeve thickness, width, length, hood...), which vroid_get_params does not return. Each group has 'pars' (regular parameters) and 'sliders' (key, label, value). Clothing sliders range 0..100 (not 0..1); the last word of the label says what they do (Narrow = tighter, Spread = wider, Short, Long...). Set one with vroid_set_blendshape group=<group> key=<slider key> value=<0..100>; undoable. 'type' filters by group type, e.g. TransferableGroupType.N00.Level1.Bottoms.",
     "vroid_set_blendshape": "Set a shape slider (blendshape) of a group. Undoable in VRoid (Ctrl+Z). Also sets clothing/accessory preset sliders: pass a 'template:...' key from vroid_get_item_params (values 0..100). Returns the value read back from VRoid.",
@@ -155,6 +169,11 @@ EN_TOOL_DESCRIPTIONS = {
                     "preset rotations), angles (x,y in degrees), rotate (dx,dy), zoom (d), pan (x,y), reset (initial "
                     "view), mode (VRoid preset rotation), projection (toggle perspective/orthographic), custom "
                     "(px,py,pz,cx,cy,cz).",
+    "vroid_frame": "Frame the camera on one region of the character at a given angle in a single call: region = body, "
+                   "face, head, upper, legs or feet; angle = front (default), back, left, right, threequarter_left or "
+                   "threequarter_right. Uses the model's real bounds (like vroid_camera custom), resets to the front "
+                   "view and waits for the move to finish before returning, ready for vroid_screenshot. For a preset "
+                   "category framing use vroid_framing_*.",
     "vroid_apply_custom": "Apply one of the user's custom items, like clicking it in VRoid's Custom tab: replaces the "
                           "item in the same category. key = cache key (vroid_preset_cache_search kind=custom) or file = "
                           "path to the .vroidcustomitem file. Undoable.",
@@ -171,6 +190,21 @@ EN_TOOL_DESCRIPTIONS = {
 }
 
 EN_ARG_DESCRIPTIONS = {
+    "action à exécuter (get par défaut)": "action to run (get by default)",
+    "cible X de la caméra (mode custom)": "camera target X (custom mode)",
+    "cible Y de la caméra (mode custom)": "camera target Y (custom mode)",
+    "cible Z de la caméra (mode custom)": "camera target Z (custom mode)",
+    "couleurs dominantes en noms courts": "dominant colours as short names",
+    "multiply = garde ombres et plis, colorize = impose la teinte":
+        "multiply keeps shadows and folds, colorize forces the hue",
+    "opérations à exécuter dans l'ordre (1 à 200)": "operations to run in order (1 to 200)",
+    "position X de la caméra (mode custom)": "camera position X (custom mode)",
+    "position Y de la caméra (mode custom)": "camera position Y (custom mode)",
+    "position Z de la caméra (mode custom)": "camera position Z (custom mode)",
+    "region = zone utile, full-body = personnage entier (tenue complète)":
+        "region = relevant area, full-body = whole character (complete outfit)",
+    "tags courts en minuscules (type, couleur, longueur, style)":
+        "short lowercase tags (type, colour, length, style)",
     "clé du paramètre (voir vroid_get_params) ou clé 'template:...' d'un curseur de vêtement (voir vroid_get_item_params)":
         "parameter key (see vroid_get_params), or the 'template:...' key of a clothing slider (see vroid_get_item_params)",
     "nouvelle valeur (0..1 ; 0..100 pour un curseur de vêtement)": "new value (0..1; 0..100 for a clothing slider)",
@@ -257,6 +291,10 @@ EN_ARG_DESCRIPTIONS = {
     "output width in pixels (0 = camera viewport)": "output width in pixels (0 = camera viewport)",
     "output height in pixels (0 = camera viewport)": "output height in pixels (0 = camera viewport)",
     "true = 3D preview only (default), false = full window": "true = 3D preview only (default), false = full window",
+    "zone à cadrer (défaut : body)": "region to frame (default: body)",
+    "angle de vue (défaut : front)": "view angle (default: front)",
+    "section, ex. Outfit": "section, e.g. Outfit",
+    "catégorie ou libellé, ex. Tops, Bottoms, Shoes": "category or label, e.g. Tops, Bottoms, Shoes",
 }
 
 

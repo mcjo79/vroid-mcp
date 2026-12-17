@@ -115,7 +115,7 @@ Autres cas testés via le même exporteur : VRM 0.x, réductions de polygones, 2
 - `vroid_export_vrm_options` : ouvre l’écran, renvoie les réglages courants et les choix
   matériaux/texture/atlas ; `leave=true` par défaut.
 - `vroid_help topic=export` : documentation EN/FR/JA/ZH.
-- 52 outils au total ; les nouveaux outils sont dans le groupe **VRM export** de l’index.
+- 52 outils au total à l’époque (63 aujourd'hui) ; les nouveaux outils sont dans le groupe **VRM export** de l’index.
 
 ## Conclusion
 

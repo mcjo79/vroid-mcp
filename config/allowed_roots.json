@@ -1,0 +1,8 @@
+{
+  "_comment": "Dossiers dans lesquels les outils qui lisent ou écrivent un fichier (open, save, export VRM, calques PNG, custom items) sont autorisés. Un chemin relatif est résolu depuis la racine du projet. Modifier cette liste ou définir VROID_ALLOWED_ROOTS (séparée par os.pathsep) ; VROID_ALLOWED_ROOTS=* lève la restriction.",
+  "allowed_roots": [
+    "~/Documents/VRoidMcp",
+    "out",
+    "work"
+  ]
+}
